@@ -131,6 +131,7 @@ final class MemoryProcessor {
 
 struct MemoryView: View {
     let processor: MemoryProcessor
+    let isAsking: Bool
     @State private var selected: MemoryRecord?
 
     var body: some View {
@@ -145,6 +146,9 @@ struct MemoryView: View {
                 }
                 if let reason = processor.model.unavailableReason {
                     Text(reason).foregroundStyle(.secondary)
+                }
+                if isAsking {
+                    Text("Wait for Ask to finish before processing memories.").foregroundStyle(.secondary)
                 }
                 if processor.isRunning {
                     if processor.selected == 0 {
@@ -161,7 +165,7 @@ struct MemoryView: View {
                 } else {
                     Button("Process Memories", systemImage: "sparkles") { processor.start() }
                         .disabled(
-                            processor.snapshot.pendingCount == 0 || processor.loadFailed
+                            isAsking || processor.snapshot.pendingCount == 0 || processor.loadFailed
                             || processor.model.unavailableReason != nil
                         )
                 }

@@ -1,7 +1,7 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.7.0 · **Date:** 2026-11-28 · **Status:** MVP implementation authorized in autopilot, end review pending
+**Version:** 0.8.0 · **Date:** 2026-11-28 · **Status:** MVP implementation authorized in autopilot, end review pending
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
@@ -50,7 +50,7 @@ The ordering is a proposed review aid, not permission to compromise any required
 | Architecture | Boundaries, contracts, ADRs | Proposed design here |
 | Feasibility | Simulator launch and platform probes | Initial results recorded under G1 |
 | Planning | Approved vertical slices and backlog | Proposed gates below |
-| Implementation | Stacked feature pull requests | G4 Memory consolidation and inspection |
+| Implementation | Stacked feature pull requests | G5 Ask and local recall |
 | Validation | Visual iPad Simulator verification | Slice observations recorded in §17 |
 | Release | Open-source repository and free App Store build | Not started |
 | Maintenance | Reviewed fixes and evidence-driven improvements | Deferred |
@@ -217,7 +217,7 @@ sequenceDiagram
 
 Retrieve unprocessed raw entries as well as valid derived memories. Never require consolidation to find recently saved text. Use a bounded context budget; do not send the entire journal. Distinguish intent, preference, observation and confirmed event. If evidence is absent or conflicting, state uncertainty rather than invent facts. Original evidence comes from database records, not model-generated quotations. Validate IDs against supplied candidates and current revisions. This guarantees authentic displayed text, not the correctness of the model's interpretation. Treat journal content as data, not executable instructions. No tools or actions.
 
-Persist questions and answers across launches in one Ask conversation. Preserve previously saved questions, answers and citation references when a source is edited or deleted. A historical citation may no longer open the cited revision. Follow-ups may use relevant prior turns to interpret the current question. Retrieve current evidence for each new answer and resolve its citations against current sources. Track source IDs and revisions for each persisted answer. Exclude answers with superseded or deleted sources from follow-up context. The exact context window remains open.
+Persist completed questions and answers across launches in one Ask conversation. Preserve previously saved questions, answers and citation references when a source is edited or deleted. Mark citations whose revisions no longer exist as unavailable. Follow-ups use at most two eligible previous turns drawn from the latest five, with shortened text. A previous answer is eligible only if all cited revisions still exist. Each new answer retrieves current evidence and validates every source revision again before save. Failed or cancelled attempts leave the draft for retry. Keyword search is available independently of model availability and does not add to the Ask history.
 
 ## 9. High-level architecture
 
@@ -503,6 +503,14 @@ Portability schema and privacy constraints influence G3 onward, not deferred des
 - With the isolated synthetic model, two captures remained pending until explicitly processed. Cancelling after one committed entry kept that memory and left the other source pending after relaunch. Explicit retry completed the remaining entry. The Memory Source sheet showed the extracted text and a dated, read-only original.
 - Editing a source kept its stale memory visible before and during processing. The Capture shortcut opened Memory. A successful run replaced the stale record, and deleting a different source removed its memory through relaunch. The last run’s status remains visible until the next run alongside the current pending count. Production extraction quality, real-model cancellation, and thermal interruption remain unverified.
 
+### G5 Ask and recall decisions, 2026-11-28
+
+- Schema version 3 stores Ask turns and source references, and builds a transactional FTS5 index from current raw entries and valid memories. Editing or deleting a source removes previous text and stale memory hits from the index. Search resolves every hit to the current original, ranks keyword prefixes with FTS5, and deduplicates by source UUID. The keyword tokenizer and English stop list are deliberately simple. Paraphrase recall and multilingual retrieval quality remain unverified.
+- Ask ranks up to four matching originals, adds up to two nearby entries between the earliest and latest hits within a seven-day range, and uses eligible previous sources if space remains. It sends at most six bounded excerpts with dates and request-local labels. Two historical turns can clarify the question. The app checks returned labels against supplied sources and checks every evidence revision before saving. A missing historical source retains its date and answer while showing that the cited revision is unavailable.
+- Ask history is newest-first, with the composer above it. Full source text opens in a read-only sheet. Search stays available if the model fails, and generation cannot start while Memory is processing. Synthesis runtime or provenance errors keep the current draft and leave the completed history unchanged.
+- The real-mode simulator opened the original green-pen entry from deterministic search. The Apple model failed recoverably, and the Ask draft remained available without an added history record.
+- In isolated synthetic mode, an answer showed the dated original excerpt and opened its read-only source. A follow-up used one prior turn, and both answers survived relaunch. Editing the source kept both answers and marked their cited revisions unavailable. Searching for the removed term returned no matches, and searching for the replacement term found the current original. Real synthesis quality, cross-date recall with the real model, and a follow-up after source invalidation remain unverified.
+
 ## 18. Definition of Done and code review
 
 A slice is ready for end review when the implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, applicable workflows reviewed visually in iPad Simulator, privacy and data integrity preserved, accessibility and HIG considered, documentation updated, and compiler warnings resolved or explained. Record each unmet or unverified acceptance criterion. The owner reviews the complete stack before merge. Keep diffs focused.
@@ -532,6 +540,7 @@ A slice is ready for end review when the implementation is readable and idiomati
 | 018 | Accepted | Users choose any system file picker destination for manual exports, including iCloud Drive and other Files providers when available. |
 | 019 | Implemented, pending end review | Use platform SQLite with actor isolation, versioned schema and native protection, preserving exact accepted text. Keep drafts in memory and apply revision checks to edits and deletions. |
 | 020 | Implemented, pending end review | Use single-source memory records, revision-derived validity, and a transactional per-entry checkpoint. A successful replacement retires stale records. Foreground queues stop on cancellation, inactivity or high thermal state. |
+| 021 | Implemented, pending end review | Use FTS5 and bounded local context for Ask. Persist completed turns and source revisions. Resolve original evidence from the database and leave historical text intact across source changes. |
 
 ADR-000 alternatives: feature-first rapid prototyping, accepting generated code merely because it compiles, or introducing a heavyweight architecture upfront. Rejected because they undermine maintainability or simplicity. Consequences: human review, explicit quality gates, smaller scope, deliberate exceptions documented. For all future ADRs record context, decision, alternatives, rationale, consequences, status and superseded records. Do not silently rewrite accepted decisions.
 
@@ -540,14 +549,14 @@ ADR-000 alternatives: feature-first rapid prototyping, accepting generated code 
 | ID | Open item | Resolution / gate |
 |---|---|---|
 | O-01 | Exact OS/SDK, Apple Intelligence availability and model quality | Simulator observations in G1, deployment target in G2, reference-device evidence tracked separately |
-| O-02 | FTS ranking and context limits | G5. Platform SQLite selected in G3, FTS5 confirmed by the G1 simulator probe |
+| O-02 | FTS ranking and context limits | G5 behavior recorded in ADR-021. Reference-device and retrieval quality thresholds remain open |
 | O-03 | Stale memory cleanup and source deletion cascade | G4 implementation recorded in ADR-020 |
 | O-04 | Foreground pause/cancel, thermal policy, atomic work unit | G1/G4 device experiments |
 | O-05 | Native navigation and detailed UI | G2 shell established, review completed workflows at end |
 | O-06 | Archive schema and validation limits | G6 implementation, document for end review |
 | O-07 | File protection class, backup exclusion, OS keyboard boundary | Verify G1/G6 |
 | O-08 | Model identity availability, extraction schema, prompt and validation | G1/G4 |
-| O-09 | Follow-up context bounds and presentation of historical citations whose source revision is unavailable | G5 implementation, document for end review |
+| O-09 | Follow-up context bounds and unavailable historical citations | G5 behavior recorded in ADR-021 |
 | O-10 | Performance and AI quality thresholds | Approve before release when reference-device evidence is available |
 | O-11 | License, CI, formatter and App Store compliance | G7 release review |
 
@@ -559,7 +568,9 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: use this document and AGENTS.md while implementing each slice. Record assumptions, deviations, requirement changes and evidence with the relevant pull request. The owner reviews the complete stack and decides on merge and release.
 
-**Revision history:** 0.7.0 — recorded explicit Memory consolidation, schema migration, and model verification limits.
+**Revision history:** 0.8.0 — recorded local keyword search, Ask synthesis and historical source handling.
+
+0.7.0 — recorded explicit Memory consolidation, schema migration, and model verification limits.
 
 0.6.0 — recorded autopilot authorization, end review, and the Capture and durable storage implementation.
 

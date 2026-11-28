@@ -104,7 +104,7 @@ actor JournalStore {
         guard try versionQuery.next() else { throw StorageError.corruptRecord }
         let version = versionQuery.integer(at: 0)
         _ = try versionQuery.next()
-        guard (0...2).contains(version) else { throw StorageError.unsupportedVersion(version) }
+        guard (0...3).contains(version) else { throw StorageError.unsupportedVersion(version) }
         if version == 0 {
             try database.transaction {
                 try database.execute("""
@@ -139,6 +139,53 @@ actor JournalStore {
                         pipeline_version TEXT NOT NULL
                     );
                     PRAGMA user_version = 2;
+                    """)
+            }
+        }
+        if version <= 2 {
+            try database.transaction {
+                try database.execute("""
+                    CREATE TABLE ask_turns (
+                        id TEXT PRIMARY KEY NOT NULL,
+                        question TEXT NOT NULL,
+                        answer TEXT NOT NULL,
+                        created_at REAL NOT NULL,
+                        citations TEXT NOT NULL
+                    );
+                    CREATE INDEX entries_by_date ON entries(created_at);
+                    CREATE INDEX ask_turns_by_date ON ask_turns(created_at);
+                    CREATE VIRTUAL TABLE journal_search USING fts5(
+                        body, entry_id UNINDEXED, memory_id UNINDEXED,
+                        tokenize='unicode61 remove_diacritics 2'
+                    );
+                    INSERT INTO journal_search(journal_search, rank) VALUES ('secure-delete', 1);
+                    INSERT INTO journal_search(body, entry_id, memory_id)
+                    SELECT body, id, '' FROM entries;
+                    INSERT INTO journal_search(body, entry_id, memory_id)
+                    SELECT m.body, m.entry_id, m.id FROM memories AS m
+                    JOIN entries AS e ON e.id = m.entry_id AND e.revision = m.source_revision;
+                    CREATE TRIGGER entry_search_insert AFTER INSERT ON entries BEGIN
+                        INSERT INTO journal_search(body, entry_id, memory_id)
+                        VALUES (new.body, new.id, '');
+                    END;
+                    CREATE TRIGGER entry_search_update AFTER UPDATE OF body, revision ON entries BEGIN
+                        DELETE FROM journal_search WHERE entry_id = old.id;
+                        INSERT INTO journal_search(body, entry_id, memory_id)
+                        VALUES (new.body, new.id, '');
+                    END;
+                    CREATE TRIGGER entry_search_delete AFTER DELETE ON entries BEGIN
+                        DELETE FROM journal_search WHERE entry_id = old.id;
+                    END;
+                    CREATE TRIGGER memory_search_insert AFTER INSERT ON memories
+                    WHEN EXISTS (SELECT 1 FROM entries WHERE id = new.entry_id AND revision = new.source_revision)
+                    BEGIN
+                        INSERT INTO journal_search(body, entry_id, memory_id)
+                        VALUES (new.body, new.entry_id, new.id);
+                    END;
+                    CREATE TRIGGER memory_search_delete AFTER DELETE ON memories BEGIN
+                        DELETE FROM journal_search WHERE memory_id = old.id;
+                    END;
+                    PRAGMA user_version = 3;
                     """)
             }
         }

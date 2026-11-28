@@ -4,18 +4,21 @@ import SwiftUI
 struct OpenLocalSimpleBrainApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var memoryProcessor: MemoryProcessor
+    @State private var askSession: AskSession
     private let store: JournalStore
 
     init() {
         let directory = JournalRuntime.usesSyntheticModel ? "Journal-Synthetic" : "Journal"
         let store = JournalStore(directoryName: directory)
+        let model = JournalRuntime.model()
         self.store = store
-        _memoryProcessor = State(initialValue: MemoryProcessor(store: store, model: JournalRuntime.model()))
+        _memoryProcessor = State(initialValue: MemoryProcessor(store: store, model: model))
+        _askSession = State(initialValue: AskSession(store: store, model: model))
     }
 
     var body: some Scene {
         WindowGroup {
-            MemoryWorkspace(store: store, memoryProcessor: memoryProcessor)
+            MemoryWorkspace(store: store, memoryProcessor: memoryProcessor, askSession: askSession)
                 .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
                     memoryProcessor.thermalStateChanged()
                 }
@@ -23,6 +26,7 @@ struct OpenLocalSimpleBrainApp: App {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 memoryProcessor.cancel(message: "Processing paused when the app became inactive.")
+                askSession.cancel()
             }
         }
     }
@@ -31,6 +35,7 @@ struct OpenLocalSimpleBrainApp: App {
 private struct MemoryWorkspace: View {
     let store: JournalStore
     let memoryProcessor: MemoryProcessor
+    let askSession: AskSession
     @State private var captureSession = CaptureSession()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selection: Destination? = .capture
@@ -48,10 +53,9 @@ private struct MemoryWorkspace: View {
             if selection == .capture {
                 CaptureView(store: store, session: captureSession) { selection = .memory }
             } else if selection == .memory {
-                MemoryView(processor: memoryProcessor)
+                MemoryView(processor: memoryProcessor, isAsking: askSession.isWorking)
             } else if selection == .ask {
-                ContentUnavailableView("No questions yet", systemImage: Destination.ask.symbol)
-                    .navigationTitle(Destination.ask.title)
+                AskView(session: askSession, isProcessingMemories: memoryProcessor.isRunning)
             } else {
                 ContentUnavailableView("Select a section", systemImage: "sidebar.left")
             }

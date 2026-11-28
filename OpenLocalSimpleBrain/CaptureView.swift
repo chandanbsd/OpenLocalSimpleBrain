@@ -168,7 +168,7 @@ private struct EntryEditor: View {
                     Button("Cancel", role: .cancel) {}
                     Button("Delete", role: .destructive) { commit(delete: true) }
                 } message: {
-                    Text("This entry and its extracted memories will be deleted.")
+                    Text("This entry and its extracted memories will be deleted. Saved Ask answers stay in history.")
                 }
                 .alert("Couldn’t Update Entry", isPresented: $showingError) {
                     Button("OK", role: .cancel) {}

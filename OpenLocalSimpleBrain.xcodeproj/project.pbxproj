@@ -14,6 +14,8 @@
 		00000000000000000000001A /* MemoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000017 /* MemoryStore.swift */; };
 		00000000000000000000001B /* JournalModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000018 /* JournalModel.swift */; };
 		00000000000000000000001C /* MemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000019 /* MemoryView.swift */; };
+		00000000000000000000001F /* AskStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001D /* AskStore.swift */; };
+		000000000000000000000020 /* AskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001E /* AskView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -26,6 +28,8 @@
 		000000000000000000000017 /* MemoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryStore.swift; sourceTree = "<group>"; };
 		000000000000000000000018 /* JournalModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalModel.swift; sourceTree = "<group>"; };
 		000000000000000000000019 /* MemoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryView.swift; sourceTree = "<group>"; };
+		00000000000000000000001D /* AskStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskStore.swift; sourceTree = "<group>"; };
+		00000000000000000000001E /* AskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -42,6 +46,8 @@
 			children = (
 				000000000000000000000002 /* OpenLocalSimpleBrainApp.swift */,
 				000000000000000000000010 /* App.xcconfig */,
+				00000000000000000000001E /* AskView.swift */,
+				00000000000000000000001D /* AskStore.swift */,
 				000000000000000000000019 /* MemoryView.swift */,
 				000000000000000000000018 /* JournalModel.swift */,
 				000000000000000000000017 /* MemoryStore.swift */,
@@ -107,6 +113,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000001 /* OpenLocalSimpleBrainApp.swift in Sources */,
+				000000000000000000000020 /* AskView.swift in Sources */,
+				00000000000000000000001F /* AskStore.swift in Sources */,
 				00000000000000000000001C /* MemoryView.swift in Sources */,
 				00000000000000000000001B /* JournalModel.swift in Sources */,
 				00000000000000000000001A /* MemoryStore.swift in Sources */,

@@ -1,7 +1,7 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.3.0 · **Date:** 2026-11-27 · **Status:** MVP scope approved for simulator-first feasibility (G1)
+**Version:** 0.4.0 · **Date:** 2026-11-28 · **Status:** MVP scope approved for simulator-first feasibility (G1)
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
@@ -346,11 +346,11 @@ flowchart LR
 
 No app-initiated external transmission of personal data; no cloud inference, analytics, account, remote logging or automatic sync. System keyboard/dictation and third-party keyboards have independent privacy behavior; do not promise their processing is local. Enforce native iPadOS sandbox and file protection on databases, sidecars, indexes and temporary files. No app-level encryption, SQLCipher, custom key management or encrypted export. OS storage/transport may itself be encrypted; export payload is not app-encrypted. Exclude private app data from automatic cloud backups and verify behavior; exact protection class and locked-device implications require testing. No personal text in logs, crash attachments, test fixtures or repository. Verify App Store export compliance classification against actual dependencies and Apple requirements; no legal determination made here.
 
-Threat boundaries: OS compromise, unlocked-device access, keyboard providers, user-shared archives and prior external copies are outside the app's full control. Privacy promises must accurately reflect those limits. Explicitly review whether user-selected cloud file destinations are permitted; no automatic transfer under any circumstance. Prefer local Files/AirDrop for manual migration.
+Threat boundaries: OS compromise, unlocked-device access, keyboard providers, user-shared archives and prior external copies are outside the app's full control. Privacy promises must accurately reflect those limits. The user controls where a manual export is saved. The selected provider governs storage and any subsequent sync of that archive.
 
 ## 13. Portability and recovery
 
-Accepted: manual unencrypted export and full replacement import in the MVP. Export requires a warning and acknowledgment. No automatic cloud transfer or sync service. User-selected export destinations remain open. Proposed logical ZIP archive with a documented schema covering originals, derived memories, provenance, processing metadata, Ask history and necessary settings. Indexes can be rebuilt. Checksums detect corruption.
+Accepted: manual unencrypted export and full replacement import in the MVP. After acknowledging the export warning, the user can choose any destination offered by the system file picker, including iCloud Drive and other configured Files providers. The app imposes no destination restrictions and performs no automatic transfers or sync. Proposed logical ZIP archive with a documented schema covering originals, derived memories, provenance, processing metadata, Ask history and necessary settings. Indexes can be rebuilt. Checksums detect corruption.
 
 ```text
 OpenLocalSimpleBrain-backup.zip
@@ -419,7 +419,7 @@ All requirements below are proposed formalizations of accepted scope unless mark
 | FR-012 | Synthesis | Answer reflects evidence and uncertainty without unsupported conclusions |
 | FR-013 | Original evidence | Displayed excerpts resolve to actual current database text and source IDs |
 | FR-014 | Cancel and recover | Cancel/termination preserves committed units and raw data; no automatic restart |
-| FR-015 | Export | All durable records exported in documented open format after warning acknowledgment |
+| FR-015 | Export | After acknowledging the warning, the user can save all durable records in a documented open format to any destination offered by the system file picker |
 | FR-016 | Replacement import | After validation and explicit confirmation, the archive replaces all local app data. Cancellation or an invalid archive leaves existing data intact |
 | FR-017 | Model unavailable | Capture, edit, inspection, export and deterministic search remain usable; AI actions explain unavailability |
 | FR-018 | Ask history and follow-ups | Questions and answers survive relaunch and source edits or deletions. Follow-ups use eligible prior context and cite current evidence |
@@ -516,6 +516,7 @@ A slice is done only when applicable acceptance criteria pass, implementation is
 | 015 | Proposed | Foreground-only incremental consolidation, resource safeguards and explicit resume. |
 | 016 | Accepted | Persist one Ask conversation across launches and use eligible prior turns for follow-ups. Source edits and deletions leave saved questions and answers intact. |
 | 017 | Accepted | Manual unencrypted export with warning. Import restores the full archive and replaces current app data after validation and explicit confirmation. |
+| 018 | Accepted | Users choose any system file picker destination for manual exports, including iCloud Drive and other Files providers when available. |
 
 ADR-000 alternatives: feature-first rapid prototyping, accepting generated code merely because it compiles, or introducing a heavyweight architecture upfront. Rejected because they undermine maintainability or simplicity. Consequences: human review, explicit quality gates, smaller scope, deliberate exceptions documented. For all future ADRs record context, decision, alternatives, rationale, consequences, status and superseded records. Do not silently rewrite accepted decisions.
 
@@ -528,7 +529,7 @@ ADR-000 alternatives: feature-first rapid prototyping, accepting generated code 
 | O-03 | Stale memory cleanup after successful reprocessing and exact source deletion cascade | Owner review before G3/G4 |
 | O-04 | Foreground pause/cancel, thermal policy, atomic work unit | G1/G4 device experiments |
 | O-05 | Native navigation and detailed UI | Owner review before G2 |
-| O-06 | Archive schema, validation limits and user-selected export destinations | Owner review before schema freeze/G6 |
+| O-06 | Archive schema and validation limits | Owner review before schema freeze/G6 |
 | O-07 | File protection class, backup exclusion, OS keyboard boundary | Verify G1/G6 |
 | O-08 | Model identity availability, extraction schema, prompt and validation | G1/G4 |
 | O-09 | Follow-up context bounds and presentation of historical citations whose source revision is unavailable | Owner review before G5 |
@@ -543,7 +544,9 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: owner reviews this baseline, records corrections in version control, approves blocking decisions, then authorizes a specific gate. Codex reads this document and AGENTS.md before changing code. Requirement changes require a reviewed spec diff and ADR where appropriate. Implementation evidence belongs in pull requests or linked test reports, not unsupported assertions in the specification.
 
-**Revision history:** 0.3.0 — changed import to full replacement and confirmed that saved Ask history remains intact after source edits or deletions.
+**Revision history:** 0.4.0 — confirmed that users choose the destination for manual exports.
+
+0.3.0 — changed import to full replacement and confirmed that saved Ask history remains intact after source edits or deletions.
 
 0.2.0 — approved simulator-first feasibility, clarified stale and read-only memories, added persistent Ask history with follow-ups, and adopted merge import with memory regeneration.
 

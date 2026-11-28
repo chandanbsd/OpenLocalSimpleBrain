@@ -1,7 +1,7 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.5.0 · **Date:** 2026-11-28 · **Status:** MVP scope approved for simulator-first feasibility (G1)
+**Version:** 0.5.1 · **Date:** 2026-11-28 · **Status:** G2 native shell approved for implementation
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
@@ -50,8 +50,8 @@ The ordering is a proposed review aid, not permission to compromise any required
 | Architecture | Boundaries, contracts, ADRs | Proposed design here |
 | Feasibility | Simulator launch and platform probes | Initial results recorded under G1 |
 | Planning | Approved vertical slices and backlog | Proposed gates below |
-| Implementation | Reviewed feature code | Not started |
-| Validation | Visual iPad Simulator verification | Not started |
+| Implementation | Reviewed feature code | G2 native shell submitted for review |
+| Validation | Visual iPad Simulator verification | G2 observations recorded in §17 |
 | Release | Open-source repository and free App Store build | Not started |
 | Maintenance | Reviewed fixes and evidence-driven improvements | Deferred |
 
@@ -103,7 +103,7 @@ Native modular design preserves understandable contracts, not speculative cross-
 
 ## 7. UX and interaction design
 
-Three conceptual domains, not a prescribed tab bar: Capture (what the user said), Memory (what the system extracted), Ask (what the system synthesizes). Prefer native iPad navigation, keyboard support, adaptive layouts, accessibility and system controls. Sidebar/detail is a candidate, not an approved layout. No interactive graph required; an inspectable memory list is sufficient unless the owner approves otherwise.
+Capture holds original entries, Memory shows what the system extracted, and Ask shows the conversation and evidence. The G2 shell uses a native sidebar and detail view for these three destinations. Later slices build out the workflows and verify keyboard support, adaptive layouts and accessibility. An inspectable memory list is sufficient for the MVP.
 
 ```mermaid
 flowchart LR
@@ -449,7 +449,7 @@ Expected: mention consideration, apartment preference and shelter visit, cite al
 
 ## 17. Implementation plan and human gates
 
-The owner authorized simulator-first G1 feasibility. The owner reviews the results and approves each subsequent slice. Each slice includes design, visual simulator verification and owner review.
+The owner authorized simulator-first G1 feasibility and the G2 SwiftUI shell. The owner reviews the results and approves each subsequent slice. Each slice includes design, visual simulator verification and owner review.
 
 | Gate | Deliverable | Exit evidence |
 |---|---|---|
@@ -480,6 +480,12 @@ Portability schema and privacy constraints influence G3 onward, not deferred des
 - Compiled an iPad-only SwiftUI probe with `xcrun --sdk iphonesimulator swiftc`, targeting iPadOS 26.0, and installed and launched it with `xcrun simctl` on the 13-inch M4 iPad Air simulator running iPadOS 27.2. The product deployment target remains open.
 - The system SQLite library created an in-memory FTS5 index and returned the one expected result for a keyword search over two synthetic entries.
 - `SystemLanguageModel.default.availability` reported `available`. Structured generation on the synthetic dog-recall fixture failed with `FoundationModels.LanguageModelError` and underlying `com.apple.SensitiveContentAnalysisML` error 15. The probe produced no synthesis. Inference, cancellation and performance on the physical M2 iPad Air remain unverified.
+
+### G2 native shell observations, 2026-11-28
+
+- A single SwiftUI app target supports iPadOS 26.0 and later. It uses Swift 6 and has a shared Xcode scheme. Build and launch commands are in `AGENTS.md`.
+- The shell provides Capture, Memory and Ask destinations with native empty states. The Capture workflow and durable storage begin in G3.
+- The shell built with Xcode 27.2 and launched on the 13-inch M4 iPad Air simulator running iPadOS 27.2. In portrait, tapping Capture, Memory and Ask showed their matching empty states, and hiding and reopening the sidebar preserved the selection. Tapping Memory also worked in landscape. The sidebar labels fit at the maximum Dynamic Type setting in full-screen portrait. VoiceOver, hardware keyboard navigation and compact window sizes remain unverified.
 
 ## 18. Definition of Done and code review
 
@@ -535,7 +541,9 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: owner reviews this baseline, records corrections in version control, approves blocking decisions, then authorizes a specific gate. Codex reads this document and AGENTS.md before changing code. Requirement changes require a reviewed spec diff and ADR where appropriate. Implementation evidence belongs in pull requests or linked test reports, not unsupported assertions in the specification.
 
-**Revision history:** 0.5.0 — set visual iPad Simulator verification as the feature development workflow and removed unit and integration tests from the plan.
+**Revision history:** 0.5.1 — recorded the G2 native shell, project tooling and visual simulator observations.
+
+0.5.0 — set visual iPad Simulator verification as the feature development workflow and removed unit and integration tests from the plan.
 
 0.4.0 — confirmed that users choose the destination for manual exports.
 

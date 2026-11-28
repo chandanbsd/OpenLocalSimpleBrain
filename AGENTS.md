@@ -32,4 +32,18 @@ Before requesting acceptance, review the diff for readability, unnecessary compl
 Target `main`. Use standalone pull requests for independent changes. For dependent pull requests, follow GitHub's official [gh-stack skill](https://github.com/github/gh-stack/blob/main/skills/gh-stack/SKILL.md) and use `gh stack` to create the stack rooted on `main`.
 
 ## Build and repository status
-This is a pre-implementation baseline. No Xcode project, build commands, CI configuration, formatter or dependency selection has been established by this document. Add verified commands here after the owner approves repository setup. Do not invent them. Consult the open decisions and gate sequence in PRODUCT_SPEC.md.
+
+Open `OpenLocalSimpleBrain.xcodeproj` and run the shared `OpenLocalSimpleBrain` scheme on an iPad simulator. The app targets iPadOS 26.0 and later. The following commands use the installed 13-inch M4 iPad Air running iPadOS 27.2. Use `xcrun simctl list devices available` to find the simulator ID on another Mac.
+
+```sh
+xcodebuild -project OpenLocalSimpleBrain.xcodeproj -scheme OpenLocalSimpleBrain \
+  -configuration Debug -destination 'platform=iOS Simulator,name=iPad Air 13-inch (M4),OS=27.2' \
+  -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
+
+simulator_id=00021FB9-2B69-47A3-AF41-8AF509CE9D2A
+xcrun simctl bootstatus "$simulator_id" -b
+xcrun simctl install "$simulator_id" DerivedData/Build/Products/Debug-iphonesimulator/OpenLocalSimpleBrain.app
+xcrun simctl launch --terminate-running-process "$simulator_id" org.openlocalsimplebrain.app
+```
+
+Use Device Hub for visual review. Consult the open decisions and gate sequence in `PRODUCT_SPEC.md`.

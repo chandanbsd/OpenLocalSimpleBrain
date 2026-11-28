@@ -15,6 +15,7 @@ final class CaptureSession {
 struct CaptureView: View {
     let store: JournalStore
     @Bindable var session: CaptureSession
+    let generation: Int
     let openMemory: () -> Void
     @State private var editingEntry: JournalEntry?
 
@@ -75,7 +76,7 @@ struct CaptureView: View {
         .task { await load() }
         .navigationTitle("Capture")
         .sheet(item: $editingEntry) { entry in
-            EntryEditor(entry: entry, store: store) { updated in
+            EntryEditor(entry: entry, store: store, generation: generation) { updated in
                 if let updated {
                     if let index = session.entries.firstIndex(where: { $0.id == updated.id }) {
                         session.entries[index] = updated
@@ -114,7 +115,7 @@ struct CaptureView: View {
         Task {
             defer { session.isSaving = false }
             do {
-                let entry = try await store.addEntry(text: submittedText)
+                let entry = try await store.addEntry(text: submittedText, generation: generation)
                 session.entries.insert(entry, at: 0)
                 if session.draft.utf8.elementsEqual(submittedText.utf8) { session.draft = "" }
             } catch {
@@ -128,15 +129,20 @@ private struct EntryEditor: View {
     @Environment(\.dismiss) private var dismiss
     let entry: JournalEntry
     let store: JournalStore
+    let generation: Int
     let didCommit: (JournalEntry?) -> Void
     @State private var text: String
     @State private var isWorking = false
     @State private var confirmingDeletion = false
     @State private var showingError = false
 
-    init(entry: JournalEntry, store: JournalStore, didCommit: @escaping (JournalEntry?) -> Void) {
+    init(
+        entry: JournalEntry, store: JournalStore, generation: Int,
+        didCommit: @escaping (JournalEntry?) -> Void
+    ) {
         self.entry = entry
         self.store = store
+        self.generation = generation
         self.didCommit = didCommit
         _text = State(initialValue: entry.text)
     }
@@ -187,10 +193,10 @@ private struct EntryEditor: View {
             do {
                 let updated: JournalEntry?
                 if delete {
-                    try await store.deleteEntry(entry)
+                    try await store.deleteEntry(entry, generation: generation)
                     updated = nil
                 } else {
-                    updated = try await store.editEntry(entry, text: submittedText)
+                    updated = try await store.editEntry(entry, text: submittedText, generation: generation)
                 }
                 didCommit(updated)
                 dismiss()

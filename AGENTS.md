@@ -12,6 +12,7 @@ Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) before planning or editing. It is the ca
 - Ask retrieves current raw and valid derived information; synthesis separate from authentic database evidence. Never fabricate source quotations or identifiers. Persist one Ask conversation. Source edits and deletions leave saved questions and answers intact. Exclude answers with superseded or deleted sources from follow-up context. Resolve citations for new answers against current sources.
 - Keep deterministic searches independent of model availability and history. Revalidate source revisions when committing a generated answer. Preserve the pending question draft if synthesis fails.
 - No app-initiated external personal-data transmission, accounts, telemetry, backend or sync. Native OS protection only. Manual unencrypted export with an explicit warning. Let the user choose any destination offered by the system file picker. Import atomically replaces all current app data with the validated archive after explicit confirmation. Restore archived memories, Ask history and processing state. Run extraction only after explicit user action. No custom encryption.
+- Keep the versioned archive format independent of the SQLite schema. Validate size, checksum and record integrity before replacing data, then rebuild and verify search in the replacement transaction.
 - Never use real diary data in logs, fixtures, commits or external tools.
 
 ## Before each change

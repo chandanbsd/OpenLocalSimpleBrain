@@ -46,6 +46,7 @@ final class AskSession {
 
     func refresh() async {
         guard work == nil else { return }
+        matches = nil
         do {
             let turns = try await store.askHistory()
             guard !Task.isCancelled, work == nil else { return }
@@ -92,11 +93,21 @@ final class AskSession {
         work?.cancel()
     }
 
+    func clearForRestoredArchive() {
+        history = []
+        matches = nil
+        message = nil
+        loaded = false
+        historyFailed = false
+        draft = ""
+    }
+
     func resolve(_ citation: AskCitation) async throws -> JournalEntry? {
         try await store.source(for: citation)
     }
 
     private func respond(to question: String) async throws -> AskTurn {
+        let generation = await store.datasetGeneration
         let previous = try await store.recentAskContext()
         let phrases = [question] + previous.reversed().map(\.question)
         var candidates = try await store.searchEntries(for: phrases, limit: 4)
@@ -151,7 +162,7 @@ final class AskSession {
             )
         }
         let contextReferences = previous.flatMap(\.citations)
-        try await store.saveAskTurn(turn, evidence: references + contextReferences)
+        try await store.saveAskTurn(turn, evidence: references + contextReferences, generation: generation)
         return turn
     }
 
@@ -231,7 +242,7 @@ struct AskView: View {
                     }
                     ForEach(matches) { entry in
                         Button {
-                            selectedSource = entry
+                            open(AskCitation(entry: entry))
                         } label: {
                             Text(entry.text).lineLimit(3).foregroundStyle(.primary)
                         }

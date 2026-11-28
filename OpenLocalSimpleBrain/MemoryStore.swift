@@ -73,7 +73,10 @@ extension JournalStore {
         return entries
     }
 
-    func commitMemories(_ texts: [String], for entry: JournalEntry, pipeline: String) throws -> Bool {
+    func commitMemories(
+        _ texts: [String], for entry: JournalEntry, pipeline: String, generation: Int
+    ) throws -> Bool {
+        try requireCurrentDataset(generation)
         let database = try database()
         return try database.transaction {
             try Task.checkCancellation()

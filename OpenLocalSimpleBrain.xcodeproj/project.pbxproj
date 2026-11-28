@@ -16,6 +16,9 @@
 		00000000000000000000001C /* MemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000019 /* MemoryView.swift */; };
 		00000000000000000000001F /* AskStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001D /* AskStore.swift */; };
 		000000000000000000000020 /* AskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001E /* AskView.swift */; };
+		000000000000000000000024 /* JournalArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000021 /* JournalArchive.swift */; };
+		000000000000000000000025 /* ArchiveStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000022 /* ArchiveStore.swift */; };
+		000000000000000000000026 /* ArchiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000023 /* ArchiveView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +33,9 @@
 		000000000000000000000019 /* MemoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryView.swift; sourceTree = "<group>"; };
 		00000000000000000000001D /* AskStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskStore.swift; sourceTree = "<group>"; };
 		00000000000000000000001E /* AskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskView.swift; sourceTree = "<group>"; };
+		000000000000000000000021 /* JournalArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalArchive.swift; sourceTree = "<group>"; };
+		000000000000000000000022 /* ArchiveStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveStore.swift; sourceTree = "<group>"; };
+		000000000000000000000023 /* ArchiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -46,6 +52,9 @@
 			children = (
 				000000000000000000000002 /* OpenLocalSimpleBrainApp.swift */,
 				000000000000000000000010 /* App.xcconfig */,
+				000000000000000000000023 /* ArchiveView.swift */,
+				000000000000000000000022 /* ArchiveStore.swift */,
+				000000000000000000000021 /* JournalArchive.swift */,
 				00000000000000000000001E /* AskView.swift */,
 				00000000000000000000001D /* AskStore.swift */,
 				000000000000000000000019 /* MemoryView.swift */,
@@ -113,6 +122,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000001 /* OpenLocalSimpleBrainApp.swift in Sources */,
+				000000000000000000000026 /* ArchiveView.swift in Sources */,
+				000000000000000000000025 /* ArchiveStore.swift in Sources */,
+				000000000000000000000024 /* JournalArchive.swift in Sources */,
 				000000000000000000000020 /* AskView.swift in Sources */,
 				00000000000000000000001F /* AskStore.swift in Sources */,
 				00000000000000000000001C /* MemoryView.swift in Sources */,

@@ -47,6 +47,7 @@ final class MemoryProcessor {
         task = Task {
             defer { task = nil }
             do {
+                let generation = await store.datasetGeneration
                 let pending = try await store.pendingEntries(limit: 20)
                 selected = pending.count
                 for entry in pending {
@@ -56,7 +57,7 @@ final class MemoryProcessor {
                         break
                     }
                     let texts = try await extract(entry.text)
-                    if try await store.commitMemories(texts, for: entry, pipeline: "1") {
+                    if try await store.commitMemories(texts, for: entry, pipeline: "1", generation: generation) {
                         committed += 1
                     }
                     await refresh()
@@ -81,6 +82,13 @@ final class MemoryProcessor {
         guard let task else { return }
         status = message
         task.cancel()
+    }
+
+    func clearForRestoredArchive() {
+        status = nil
+        snapshot = MemorySnapshot()
+        loaded = false
+        loadFailed = false
     }
 
     func thermalStateChanged() {

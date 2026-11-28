@@ -1,7 +1,7 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.8.0 · **Date:** 2026-11-28 · **Status:** MVP implementation authorized in autopilot, end review pending
+**Version:** 0.9.0 · **Date:** 2026-11-28 · **Status:** MVP implementation authorized in autopilot, end review pending
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
@@ -50,7 +50,7 @@ The ordering is a proposed review aid, not permission to compromise any required
 | Architecture | Boundaries, contracts, ADRs | Proposed design here |
 | Feasibility | Simulator launch and platform probes | Initial results recorded under G1 |
 | Planning | Approved vertical slices and backlog | Proposed gates below |
-| Implementation | Stacked feature pull requests | G5 Ask and local recall |
+| Implementation | Stacked feature pull requests | G6 archive portability |
 | Validation | Visual iPad Simulator verification | Slice observations recorded in §17 |
 | Release | Open-source repository and free App Store build | Not started |
 | Maintenance | Reviewed fixes and evidence-driven improvements | Deferred |
@@ -350,21 +350,27 @@ Threat boundaries: OS compromise, unlocked-device access, keyboard providers, us
 
 ## 13. Portability and recovery
 
-Accepted: manual unencrypted export and full replacement import in the MVP. After acknowledging the export warning, the user can choose any destination offered by the system file picker, including iCloud Drive and other configured Files providers. The app imposes no destination restrictions and performs no automatic transfers or sync. Proposed logical ZIP archive with a documented schema covering originals, derived memories, provenance, processing metadata, Ask history and necessary settings. Indexes can be rebuilt. Checksums detect corruption.
+Manual unencrypted export and full replacement import live in the Data destination. After acknowledging the export warning, the user can choose any destination offered by the system file picker, including iCloud Drive and other configured Files providers. The app imposes no destination restrictions and performs no automatic transfers or sync.
 
 ```text
-OpenLocalSimpleBrain-backup.zip
-  manifest.json
-  entries.jsonl
-  memories.jsonl
-  memory-sources.jsonl
-  processing-state.jsonl
-  ask-turns.jsonl
-  settings.json
-  checksums.json
+OpenLocalSimpleBrain-backup.json
+  format       "OpenLocalSimpleBrain"
+  version      1
+  exportedAt   Seconds since 2001-01-01T00:00:00Z
+  sha256       Lowercase SHA-256 of the decoded payload bytes
+  payload      Base64-encoded UTF-8 JSON with entries, memories, processing, history
 ```
 
-Manifest: format version, export timestamp, record counts, app/pipeline versions where available. UTF-8, stable IDs, documented timestamp conventions. Exact archive schema and limits need review. Export from consistent snapshot, protect temporary staging, clean up after completion/cancel and on next launch if needed. Warning: “This export is not encrypted by the app. Anyone with access to the file can read its contents. You are responsible for storing and transferring it securely.”
+The payload contains arrays of originals, single-source memories with revisions, processing checkpoints, and Ask turns with historical source references. UUIDs remain stable, and record dates use the same seconds-since-2001 convention. The app currently stores no separate durable user settings. The archive excludes derived search indexes. Use an uncompressed JSON envelope instead of the proposed ZIP to avoid an archive dependency and archive extraction. The full file limit is 64 MiB. Checksums detect accidental changes. The user sees an unencrypted-archive warning before selecting a destination. The app creates an in-memory snapshot, and the system file exporter handles writing it to the chosen provider.
+
+| Payload array | Object keys |
+|---|---|
+| `entries` | `id`, `text`, `createdAt`, `captureTimeZone`, `updatedAt`, `revision` |
+| `memories` | `id`, `text`, `createdAt`, `sourceID`, `sourceRevision`, `pipelineVersion` |
+| `processing` | `entryID`, `revision`, `processedAt`, `pipelineVersion` |
+| `history` | `id`, `question`, `answer`, `createdAt`, `citations` |
+
+IDs are UUID strings, revisions are positive integers, and pipeline versions and capture time zones are strings. Each `citations` item contains `entryID`, `revision`, and the original `createdAt`. Dates are JSON numbers. Unknown archive versions require an explicit format update before import.
 
 ```mermaid
 flowchart TD
@@ -377,9 +383,9 @@ flowchart TD
  F -->|Yes| G[Commit complete replacement atomically]
 ```
 
-Import restores the archive as the whole local dataset. It replaces entries, memories, provenance, processing state, Ask history and archived settings. Local records absent from the archive are removed. Restore archived memories with their recorded validity and source references. Pending work remains pending and requires explicit processing. Rebuild and verify search indexes against the replacement dataset before making it active.
+Import restores the archive as the whole local dataset. It replaces entries, memories, provenance, processing state and Ask history. Local records absent from the archive are removed. Restore archived memories with their original source revisions so the app derives validity against the restored source. Pending work remains pending and requires explicit processing. Rebuild the search index through SQLite triggers and check it before commit. Clear drafts and cached views when replacement succeeds. An in-process dataset generation prevents an operation based on the old journal from writing into the replacement.
 
-Before committing, warn that the operation replaces current app data and require explicit confirmation. Validate paths, duplicate IDs, archive size and decompression limits, schema versions, references and content before modifying local data. Historical Ask citations may reference source revisions that are no longer present. After a failure or interruption, the app uses either the original dataset or the complete validated replacement. Archive format must outlive the model and application version.
+Before committing, show the replacement record counts and require explicit confirmation. Read the chosen file with security-scoped access and validate the format version, size, checksum, IDs, references and records before modifying local data. Historical Ask citations may reference source revisions that are no longer present. Replacement uses one SQLite transaction with foreign-key and search-index checks so an interrupted or failed commit can roll back. Archive format is independently versioned from the SQLite schema and model.
 
 ## 14. Performance and resource management
 
@@ -511,6 +517,13 @@ Portability schema and privacy constraints influence G3 onward, not deferred des
 - The real-mode simulator opened the original green-pen entry from deterministic search. The Apple model failed recoverably, and the Ask draft remained available without an added history record.
 - In isolated synthetic mode, an answer showed the dated original excerpt and opened its read-only source. A follow-up used one prior turn, and both answers survived relaunch. Editing the source kept both answers and marked their cited revisions unavailable. Searching for the removed term returned no matches, and searching for the replacement term found the current original. A fresh Ask about the edited text used zero prior turns and cited the current original while the two historic answers stayed visible. Real synthesis quality and cross-date recall with the real model remain unverified.
 
+### G6 archive and privacy decisions, 2026-11-28
+
+- Use the built-in system Files picker and a JSON envelope with a SHA-256 checksum. This supersedes the proposed ZIP layout. The supported archive size is up to 64 MiB. New archive versions will need an explicit decoder and migration policy.
+- Import stages the validated archive in process memory and requires explicit replacement confirmation. Table changes, cascade deletes, FTS rebuild and checks occur in one transaction. Capture and model operations check the current dataset generation before writing. Complete File Protection and automatic-backup exclusion remain configured on journal storage. Physical enforcement, interrupted commits and cloud-provider behavior remain unverified.
+- In the synthetic iPad Air simulator walkthrough, the warning preceded the native Files picker and an archive saved to On My iPad. Cancelling replacement preserved a post-export entry. Confirming replacement removed that entry through relaunch and restored the archived original, the stale memory and pending count, and three Ask turns with both current and unavailable citations.
+- Selecting a synthetic copy with a corrupted checksum showed a validation error before replacement confirmation. The restored journal remained visible and unchanged.
+
 ## 18. Definition of Done and code review
 
 A slice is ready for end review when the implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, applicable workflows reviewed visually in iPad Simulator, privacy and data integrity preserved, accessibility and HIG considered, documentation updated, and compiler warnings resolved or explained. Record each unmet or unverified acceptance criterion. The owner reviews the complete stack before merge. Keep diffs focused.
@@ -541,6 +554,7 @@ A slice is ready for end review when the implementation is readable and idiomati
 | 019 | Implemented, pending end review | Use platform SQLite with actor isolation, versioned schema and native protection, preserving exact accepted text. Keep drafts in memory and apply revision checks to edits and deletions. |
 | 020 | Implemented, pending end review | Use single-source memory records, revision-derived validity, and a transactional per-entry checkpoint. A successful replacement retires stale records. Foreground queues stop on cancellation, inactivity or high thermal state. |
 | 021 | Implemented, pending end review | Use FTS5 and bounded local context for Ask. Persist completed turns and source revisions. Resolve original evidence from the database and leave historical text intact across source changes. |
+| 022 | Implemented, pending end review | Use a versioned, uncompressed JSON archive capped at 64 MiB and checked with SHA-256. The system picker provides destinations, and import replaces the complete dataset atomically after validation and confirmation. |
 
 ADR-000 alternatives: feature-first rapid prototyping, accepting generated code merely because it compiles, or introducing a heavyweight architecture upfront. Rejected because they undermine maintainability or simplicity. Consequences: human review, explicit quality gates, smaller scope, deliberate exceptions documented. For all future ADRs record context, decision, alternatives, rationale, consequences, status and superseded records. Do not silently rewrite accepted decisions.
 
@@ -553,7 +567,7 @@ ADR-000 alternatives: feature-first rapid prototyping, accepting generated code 
 | O-03 | Stale memory cleanup and source deletion cascade | G4 implementation recorded in ADR-020 |
 | O-04 | Foreground pause/cancel, thermal policy, atomic work unit | G1/G4 device experiments |
 | O-05 | Native navigation and detailed UI | G2 shell established, review completed workflows at end |
-| O-06 | Archive schema and validation limits | G6 implementation, document for end review |
+| O-06 | Archive schema and validation limits | G6 behavior recorded in ADR-022 |
 | O-07 | File protection class, backup exclusion, OS keyboard boundary | Verify G1/G6 |
 | O-08 | Model identity availability, extraction schema, prompt and validation | G1/G4 |
 | O-09 | Follow-up context bounds and unavailable historical citations | G5 behavior recorded in ADR-021 |
@@ -568,7 +582,9 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: use this document and AGENTS.md while implementing each slice. Record assumptions, deviations, requirement changes and evidence with the relevant pull request. The owner reviews the complete stack and decides on merge and release.
 
-**Revision history:** 0.8.0 — recorded local keyword search, Ask synthesis and historical source handling.
+**Revision history:** 0.9.0 — recorded full archive replacement, the JSON portability format, and privacy verification limits.
+
+0.8.0 — recorded local keyword search, Ask synthesis and historical source handling.
 
 0.7.0 — recorded explicit Memory consolidation, schema migration, and model verification limits.
 

@@ -72,7 +72,8 @@ extension JournalStore {
         return try Self.readEntry(statement)
     }
 
-    func saveAskTurn(_ turn: AskTurn, evidence: [AskCitation]) throws {
+    func saveAskTurn(_ turn: AskTurn, evidence: [AskCitation], generation: Int) throws {
+        try requireCurrentDataset(generation)
         let database = try database()
         try database.transaction {
             try Task.checkCancellation()

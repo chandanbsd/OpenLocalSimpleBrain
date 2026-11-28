@@ -12,6 +12,7 @@ struct JournalEntry: Identifiable, Codable, Sendable {
 actor JournalStore {
     private let directoryName: String
     private var connection: SQLiteDatabase?
+    var datasetGeneration = 0
 
     init(directoryName: String = "Journal") {
         self.directoryName = directoryName
@@ -30,7 +31,8 @@ actor JournalStore {
         return result
     }
 
-    func addEntry(text: String) throws -> JournalEntry {
+    func addEntry(text: String, generation: Int) throws -> JournalEntry {
+        try requireCurrentDataset(generation)
         try Self.validate(text: text)
         let now = Date()
         let entry = JournalEntry(
@@ -46,7 +48,8 @@ actor JournalStore {
         return entry
     }
 
-    func editEntry(_ entry: JournalEntry, text: String) throws -> JournalEntry {
+    func editEntry(_ entry: JournalEntry, text: String, generation: Int) throws -> JournalEntry {
+        try requireCurrentDataset(generation)
         try Self.validate(text: text)
         let statement = try database().prepare("""
             UPDATE entries SET body = ?, updated_at = ?, revision = revision + 1
@@ -63,7 +66,8 @@ actor JournalStore {
         return updated
     }
 
-    func deleteEntry(_ entry: JournalEntry) throws {
+    func deleteEntry(_ entry: JournalEntry, generation: Int) throws {
+        try requireCurrentDataset(generation)
         let statement = try database().prepare("""
             DELETE FROM entries WHERE id = ? AND revision = ? RETURNING id
             """)
@@ -71,6 +75,10 @@ actor JournalStore {
         try statement.bind(entry.revision, at: 2)
         guard try statement.next() else { throw StorageError.changedEntry }
         _ = try statement.next()
+    }
+
+    func requireCurrentDataset(_ generation: Int) throws {
+        guard generation == datasetGeneration else { throw StorageError.changedEntry }
     }
 
     func database() throws -> SQLiteDatabase {
@@ -93,7 +101,12 @@ actor JournalStore {
         try FileManager.default.setAttributes(
             [.protectionKey: FileProtectionType.complete], ofItemAtPath: databasePath
         )
-        try opened.execute("PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON")
+        try opened.execute("""
+            PRAGMA foreign_keys = ON;
+            PRAGMA secure_delete = ON;
+            PRAGMA journal_mode = DELETE;
+            PRAGMA temp_store = MEMORY;
+            """)
         try migrate(opened)
         connection = opened
         return opened

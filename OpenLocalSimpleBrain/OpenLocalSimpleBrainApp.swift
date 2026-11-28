@@ -5,6 +5,7 @@ struct OpenLocalSimpleBrainApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var memoryProcessor: MemoryProcessor
     @State private var askSession: AskSession
+    @State private var archiveSession: ArchiveSession
     private let store: JournalStore
 
     init() {
@@ -14,14 +15,22 @@ struct OpenLocalSimpleBrainApp: App {
         self.store = store
         _memoryProcessor = State(initialValue: MemoryProcessor(store: store, model: model))
         _askSession = State(initialValue: AskSession(store: store, model: model))
+        _archiveSession = State(initialValue: ArchiveSession(store: store))
     }
 
     var body: some Scene {
         WindowGroup {
-            MemoryWorkspace(store: store, memoryProcessor: memoryProcessor, askSession: askSession)
-                .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
-                    memoryProcessor.thermalStateChanged()
-                }
+            MemoryWorkspace(
+                store: store, memoryProcessor: memoryProcessor,
+                askSession: askSession, archiveSession: archiveSession
+            )
+            .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
+                memoryProcessor.thermalStateChanged()
+            }
+        }
+        .onChange(of: archiveSession.generation) {
+            memoryProcessor.clearForRestoredArchive()
+            askSession.clearForRestoredArchive()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
@@ -36,6 +45,7 @@ private struct MemoryWorkspace: View {
     let store: JournalStore
     let memoryProcessor: MemoryProcessor
     let askSession: AskSession
+    let archiveSession: ArchiveSession
     @State private var captureSession = CaptureSession()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selection: Destination? = .capture
@@ -50,15 +60,30 @@ private struct MemoryWorkspace: View {
             .navigationTitle("Simple Brain")
             .navigationSplitViewColumnWidth(ideal: dynamicTypeSize.isAccessibilitySize ? 410 : 320)
         } detail: {
-            if selection == .capture {
-                CaptureView(store: store, session: captureSession) { selection = .memory }
-            } else if selection == .memory {
-                MemoryView(processor: memoryProcessor, isAsking: askSession.isWorking)
-            } else if selection == .ask {
-                AskView(session: askSession, isProcessingMemories: memoryProcessor.isRunning)
-            } else {
-                ContentUnavailableView("Select a section", systemImage: "sidebar.left")
+            detail
+                .id(archiveSession.generation)
+                .disabled(archiveSession.isReplacing && selection != .data)
+        }
+        .onChange(of: archiveSession.generation) {
+            captureSession = CaptureSession()
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch selection {
+        case .capture:
+            CaptureView(store: store, session: captureSession, generation: archiveSession.generation) {
+                selection = .memory
             }
+        case .memory:
+            MemoryView(processor: memoryProcessor, isAsking: askSession.isWorking)
+        case .ask:
+            AskView(session: askSession, isProcessingMemories: memoryProcessor.isRunning)
+        case .data:
+            ArchiveView(session: archiveSession, isModelBusy: memoryProcessor.isRunning || askSession.isWorking)
+        case nil:
+            ContentUnavailableView("Select a section", systemImage: "sidebar.left")
         }
     }
 }
@@ -67,6 +92,7 @@ private enum Destination: CaseIterable, Identifiable {
     case capture
     case memory
     case ask
+    case data
 
     var id: Self { self }
 
@@ -75,6 +101,7 @@ private enum Destination: CaseIterable, Identifiable {
         case .capture: "Capture"
         case .memory: "Memory"
         case .ask: "Ask"
+        case .data: "Data"
         }
     }
 
@@ -83,7 +110,7 @@ private enum Destination: CaseIterable, Identifiable {
         case .capture: "square.and.pencil"
         case .memory: "tray"
         case .ask: "bubble.left"
+        case .data: "externaldrive"
         }
     }
-
 }

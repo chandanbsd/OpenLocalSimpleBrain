@@ -1,11 +1,11 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.4.0 · **Date:** 2026-11-28 · **Status:** MVP scope approved for simulator-first feasibility (G1)
+**Version:** 0.5.0 · **Date:** 2026-11-28 · **Status:** MVP scope approved for simulator-first feasibility (G1)
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
-This document consolidates the discovery discussions. Accepted decisions reflect explicit owner direction; proposed designs are not approvals. G1 starts on available iPad simulators and continues on the reference iPad. Production implementation and subsequent gates require owner approval. Earlier conversational proposals that conflict with this baseline are superseded.
+This document consolidates the discovery discussions. Accepted decisions reflect explicit owner direction; proposed designs are not approvals. Use visual iPad Simulator verification during feature development. Track reference-device evidence separately. Production implementation and subsequent gates require owner approval. Earlier conversational proposals that conflict with this baseline are superseded.
 
 ## 1. Executive summary
 
@@ -37,7 +37,7 @@ flowchart TD
  E --> F[Feature breadth and delivery speed]
 ```
 
-The ordering is a proposed review aid, not permission to compromise any required guarantee. Reduce scope before reducing quality. Apply Swift API design guidelines, Apple Human Interface Guidelines, structured concurrency, clear ownership, explicit error handling, meaningful tests and minimal dependencies. Use abstractions at real boundaries, not around every function. No architecture framework is mandated. AI-generated code receives the same scrutiny as human code. Human review is mandatory before acceptance.
+The ordering is a proposed review aid, not permission to compromise any required guarantee. Reduce scope before reducing quality. Apply Swift API design guidelines, Apple Human Interface Guidelines, structured concurrency, clear ownership, explicit error handling, visual simulator verification and minimal dependencies. Use abstractions at real boundaries, not around every function. No architecture framework is mandated. AI-generated code receives the same scrutiny as human code. Human review is mandatory before acceptance.
 
 ## 3. Product discovery and lifecycle
 
@@ -48,10 +48,10 @@ The ordering is a proposed review aid, not permission to compromise any required
 | Requirements | Testable functional and quality requirements | Draft in this document |
 | UX design | Native workflows, accessible prototypes | Conceptual only |
 | Architecture | Boundaries, contracts, ADRs | Proposed design here |
-| Feasibility | Simulator checks followed by physical-device experiments | G1 authorized |
+| Feasibility | Simulator launch and platform probes | Initial results recorded under G1 |
 | Planning | Approved vertical slices and backlog | Proposed gates below |
-| Implementation | Reviewed code and tests | Not started |
-| Validation | Deterministic tests, AI evaluations, profiling | Not started |
+| Implementation | Reviewed feature code | Not started |
+| Validation | Visual iPad Simulator verification | Not started |
 | Release | Open-source repository and free App Store build | Not started |
 | Maintenance | Reviewed fixes and evidence-driven improvements | Deferred |
 
@@ -97,7 +97,7 @@ No placeholders for excluded features. Deferred ideas are not roadmap commitment
 
 ## 6. Platform and reference hardware
 
-Accepted: native iPad-first, M2 13-inch iPad Air as the reference device, Apple Foundation Models exclusively for production inference. iPhone 14 lacks Apple Intelligence eligibility; no independent runtime to accommodate it. iPhone and Android are deferred, not universal targets. Start with an available iPad simulator for build, launch, and deterministic workflow checks. Verify Apple Intelligence availability, OS version, model assets, language, configuration and model behavior on the M2 iPad Air. Foundation Models requires the iPadOS 26 generation or later; exact deployment target and SDK are to be verified in feasibility. No cloud fallback. Model unavailable must not prevent text capture, inspection, editing, export or deterministic search.
+Accepted: native iPad-first, M2 13-inch iPad Air as the reference device, Apple Foundation Models exclusively for production inference. iPhone 14 lacks Apple Intelligence eligibility; no independent runtime to accommodate it. iPhone and Android are deferred, not universal targets. Build and launch on an available iPad simulator and exercise feature workflows visually. Track Apple Intelligence availability, model assets and actual model behavior on the M2 iPad Air as reference-device questions. Foundation Models requires the iPadOS 26 generation or later. Confirm the app deployment target and SDK during project setup. No cloud fallback. Model unavailable must not prevent text capture, inspection, editing, export or deterministic search.
 
 Native modular design preserves understandable contracts, not speculative cross-platform code. A future native implementation may share data format, semantics, prompts and evaluation fixtures rather than source code. Use a development-only deterministic model fake; never expose fabricated AI answers as production results.
 
@@ -432,18 +432,9 @@ All requirements below are proposed formalizations of accepted scope unless mark
 | NFR-007 | Performance | Approved measured budgets met on reference device |
 | NFR-008 | Distribution | Free, open-source, no ads, subscriptions or account |
 
-## 16. Testing and AI evaluation
+## 16. Visual simulator verification
 
-```mermaid
-flowchart BT
- U[Unit tests: deterministic invariants] --> I[Integration: stores, migrations, model fake]
- I --> UI[UI tests: capture, inspect, ask, replacement import]
- E[Separate AI evaluation: real model] --> G[Physical-device release gate]
- UI --> G
- P[Privacy and performance verification] --> G
-```
-
-Use Swift Testing and XCTest/XCUITest as appropriate; tool choices subject to review. Unit tests cover validation, state transitions, cancellation and provenance; integration tests cover transactional save, edit/delete invalidation, migration, archive validation, full replacement, cancellation and failed imports, Ask history preservation after source changes, and restart. UI tests cover native navigation, stale visibility, follow-ups and error states. No arbitrary coverage percentage. Synthetic data only. AI evaluation measures retrieval recall, extraction precision/recall, source attribution, unsupported claims and abstention; define scoring and thresholds before release. Run repeated trials because model output is nondeterministic. Human review of representative outputs is required.
+During feature development, run the app in iPad Simulator and visually check the relevant user flows with synthetic data. Do not write unit or integration tests. Exercise the UI for success and failure paths, stale memory visibility, Ask follow-ups and history, restart behavior, cancellation, and archive replacement as those features become available. Record what was observed and identify requirements the Simulator cannot establish. Real-model quality and reference-device behavior remain open where evidence is unavailable.
 
 ### Foundational fixture: dog recall
 
@@ -458,17 +449,17 @@ Expected: mention consideration, apartment preference and shelter visit, cite al
 
 ## 17. Implementation plan and human gates
 
-The owner authorized simulator-first G1 feasibility. The owner reviews the results and approves each subsequent slice. Each slice includes design, tests, verification and review; no giant one-shot implementation.
+The owner authorized simulator-first G1 feasibility. The owner reviews the results and approves each subsequent slice. Each slice includes design, visual simulator verification and owner review.
 
 | Gate | Deliverable | Exit evidence |
 |---|---|---|
 | G0 | Review this specification | Owner approves MVP scope and resolves decisions that block G1 |
-| G1 | Simulator-first feasibility | Build and launch on an iPad simulator, then verify model availability, extraction/synthesis, cancellation, local search and profiling on the M2 iPad Air |
-| G2 | Repository and minimal native shell | Approved tooling, build/test commands, CI strategy, accessible navigation, fake model |
-| G3 | Capture and durable store | FR-001–003, edit/delete transactions, migrations and tests |
+| G1 | Simulator-first feasibility | Run the simulator probes and record results and limitations for owner review |
+| G2 | Repository and minimal native shell | Native Xcode project, build and launch commands, and accessible navigation reviewed visually in iPad Simulator |
+| G3 | Capture and durable store | FR-001–003, edit/delete transactions, migrations and visually verified capture flows |
 | G4 | Consolidation and inspection | FR-004–009, FR-014; validated outputs, provenance, recovery |
 | G5 | Recall and synthesis | FR-010–013, FR-017–018; real model evaluations and source rendering |
-| G6 | Portability and privacy | FR-015–016, NFR-001–002/006; full replacement, cancellation and failure tests |
+| G6 | Portability and privacy | FR-015–016, NFR-001–002/006; visually verified replacement, cancellation and error flows |
 | G7 | Release candidate | All approved criteria, device profiling, HIG/accessibility, open-source license and App Store review |
 
 ```mermaid
@@ -482,17 +473,17 @@ flowchart LR
  G6 --> G7[Release review]
 ```
 
-Portability schema and privacy constraints influence G3 onward, not deferred design work. No calendar estimates before feasibility. Proposed repository: root README, LICENSE, AGENTS.md, PRODUCT_SPEC.md; native app and tests under a reviewed Xcode layout; evaluations/ for synthetic fixtures; docs/decisions/ for later ADRs. Avoid empty modules and premature packages. Codex should report exact commands, results and unverified checks; Xcode 27.2 and the iPad Air 13-inch (M4) simulator with the 27.2 runtime are available. The owner can run a feasibility build on the physical M2 iPad Air.
+Portability schema and privacy constraints influence G3 onward, not deferred design work. No calendar estimates before feasibility. Proposed repository: root README, LICENSE, AGENTS.md, PRODUCT_SPEC.md; native app under a reviewed Xcode layout; evaluations/ for synthetic fixtures; docs/decisions/ for later ADRs. Avoid empty modules and premature packages. Codex should report exact commands, results and unverified checks; Xcode 27.2 and the iPad Air 13-inch (M4) simulator with the 27.2 runtime are available. The owner can run a feasibility build on the physical M2 iPad Air.
 
 ### G1 simulator observations, 2026-11-27
 
 - Compiled an iPad-only SwiftUI probe with `xcrun --sdk iphonesimulator swiftc`, targeting iPadOS 26.0, and installed and launched it with `xcrun simctl` on the 13-inch M4 iPad Air simulator running iPadOS 27.2. The product deployment target remains open.
 - The system SQLite library created an in-memory FTS5 index and returned the one expected result for a keyword search over two synthetic entries.
-- `SystemLanguageModel.default.availability` reported `available`. Structured generation on the synthetic dog-recall fixture failed with `FoundationModels.LanguageModelError` and underlying `com.apple.SensitiveContentAnalysisML` error 15. The probe produced no synthesis. G1 remains open for inference, cancellation and profiling on the physical M2 iPad Air.
+- `SystemLanguageModel.default.availability` reported `available`. Structured generation on the synthetic dog-recall fixture failed with `FoundationModels.LanguageModelError` and underlying `com.apple.SensitiveContentAnalysisML` error 15. The probe produced no synthesis. Inference, cancellation and performance on the physical M2 iPad Air remain unverified.
 
 ## 18. Definition of Done and code review
 
-A slice is done only when applicable acceptance criteria pass, implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, tests meaningful, privacy and data integrity preserved, accessibility and HIG reviewed, performance-sensitive paths measured, documentation updated, compiler warnings resolved or explicitly justified, and human review accepted. No undocumented debt, unrelated refactors or speculative features. If a check cannot run, report it as unverified; never claim success. Human may approve documented exceptions, but cannot silently waive non-negotiable privacy/data integrity requirements. Prefer small reviewable diffs. Use formatter/linter and CI only after selecting appropriate tools; no arbitrary style rules or coverage targets.
+A slice is done only when applicable acceptance criteria pass, implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, applicable workflows reviewed visually in iPad Simulator, privacy and data integrity preserved, accessibility and HIG reviewed, documentation updated, compiler warnings resolved or explicitly justified, and human review accepted. No undocumented debt, unrelated refactors or speculative features. If a check cannot run, report it as unverified; never claim success. Human may approve documented exceptions, but cannot silently waive non-negotiable privacy/data integrity requirements. Prefer small reviewable diffs. Use formatter/linter and CI only after selecting appropriate tools.
 
 ## 19. Architecture decision register
 
@@ -524,7 +515,7 @@ ADR-000 alternatives: feature-first rapid prototyping, accepting generated code 
 
 | ID | Open item | Resolution / gate |
 |---|---|---|
-| O-01 | Exact OS/SDK, Apple Intelligence availability and model quality | Simulator first and physical iPad verification in G1 |
+| O-01 | Exact OS/SDK, Apple Intelligence availability and model quality | Simulator observations in G1, deployment target in G2, reference-device evidence tracked separately |
 | O-02 | SQLite adapter and FTS support, ranking and context limits | G1/G2, benchmark and dependency review |
 | O-03 | Stale memory cleanup after successful reprocessing and exact source deletion cascade | Owner review before G3/G4 |
 | O-04 | Foreground pause/cancel, thermal policy, atomic work unit | G1/G4 device experiments |
@@ -533,7 +524,7 @@ ADR-000 alternatives: feature-first rapid prototyping, accepting generated code 
 | O-07 | File protection class, backup exclusion, OS keyboard boundary | Verify G1/G6 |
 | O-08 | Model identity availability, extraction schema, prompt and validation | G1/G4 |
 | O-09 | Follow-up context bounds and presentation of historical citations whose source revision is unavailable | Owner review before G5 |
-| O-10 | Performance and AI quality thresholds | Measure G1; approve before release |
+| O-10 | Performance and AI quality thresholds | Approve before release when reference-device evidence is available |
 | O-11 | License, CI, formatter, repository layout, App Store compliance | Owner review G2/G7 |
 
 Key risks: limited model context and hallucination; inadequate retrieval of paraphrases; thermal throttling and OS interruption; stale derived data after edits; archive exposure and malformed imports; unavailable model; AI-generated complexity. Mitigate through bounded retrieval, authentic sources, explicit processing, transactional provenance, atomic replacement import, availability states and review gates. If model quality is insufficient, stop and review scope rather than adding cloud inference or unsupported runtimes.
@@ -544,7 +535,9 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: owner reviews this baseline, records corrections in version control, approves blocking decisions, then authorizes a specific gate. Codex reads this document and AGENTS.md before changing code. Requirement changes require a reviewed spec diff and ADR where appropriate. Implementation evidence belongs in pull requests or linked test reports, not unsupported assertions in the specification.
 
-**Revision history:** 0.4.0 — confirmed that users choose the destination for manual exports.
+**Revision history:** 0.5.0 — set visual iPad Simulator verification as the feature development workflow and removed unit and integration tests from the plan.
+
+0.4.0 — confirmed that users choose the destination for manual exports.
 
 0.3.0 — changed import to full replacement and confirmed that saved Ask history remains intact after source edits or deletions.
 

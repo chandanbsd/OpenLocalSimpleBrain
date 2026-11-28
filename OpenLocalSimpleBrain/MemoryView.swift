@@ -4,7 +4,11 @@ import SwiftUI
 @MainActor @Observable
 final class MemoryProcessor {
     private let store: JournalStore
-    let model: any JournalModel
+    private let settings: ModelSettings
+    var model: any JournalModel { settings.model }
+    var endpointAddress: String? {
+        JournalRuntime.usesSyntheticModel ? nil : settings.activeEndpoint?.baseURL.absoluteString
+    }
     private var task: Task<Void, Never>?
     private(set) var snapshot = MemorySnapshot()
     private(set) var loaded = false
@@ -15,9 +19,9 @@ final class MemoryProcessor {
 
     var isRunning: Bool { task != nil }
 
-    init(store: JournalStore, model: any JournalModel) {
+    init(store: JournalStore, settings: ModelSettings) {
         self.store = store
-        self.model = model
+        self.settings = settings
     }
 
     func refresh() async {
@@ -32,6 +36,7 @@ final class MemoryProcessor {
 
     func start() {
         guard task == nil else { return }
+        let model = model
         if let reason = model.unavailableReason {
             status = reason
             return
@@ -56,7 +61,7 @@ final class MemoryProcessor {
                         status = "Processing paused while your iPad cools down."
                         break
                     }
-                    let texts = try await extract(entry.text)
+                    let texts = try await extract(entry.text, using: model)
                     if try await store.commitMemories(texts, for: entry, pipeline: "1", generation: generation) {
                         committed += 1
                     }
@@ -71,7 +76,8 @@ final class MemoryProcessor {
                 if Task.isCancelled {
                     status = status ?? "Processing stopped. Saved memories are kept."
                 } else {
-                    status = model.unavailableReason ?? "Couldn’t finish processing. Try again to continue."
+                    status = model.unavailableReason ?? (error as? EndpointError)?.errorDescription
+                        ?? "Couldn’t finish processing. Try again to continue."
                 }
             }
             await refresh()
@@ -102,7 +108,7 @@ final class MemoryProcessor {
         return state == .serious || state == .critical
     }
 
-    private func extract(_ text: String) async throws -> [String] {
+    private func extract(_ text: String, using model: any JournalModel) async throws -> [String] {
         var facts: [String] = []
         var seen: Set<String> = []
         let scalars = text.unicodeScalars
@@ -149,6 +155,9 @@ struct MemoryView: View {
                     .foregroundStyle(.secondary)
             }
             Section("Consolidation") {
+                if let address = processor.endpointAddress {
+                    LabeledContent("Model endpoint", value: address)
+                }
                 if processor.loaded {
                     LabeledContent("Pending entries", value: processor.snapshot.pendingCount.formatted())
                 }

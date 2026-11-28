@@ -1,7 +1,7 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.9.1 · **Date:** 2026-11-28 · **Status:** MVP stack prepared for owner review
+**Version:** 0.10.0 · **Date:** 2026-11-28 · **Status:** MVP stack and opt-in model endpoints prepared for owner review
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
@@ -89,7 +89,8 @@ Earlier competitor discovery identified diary/memory products including DayTape,
 | Inspect all stored memories | Direct memory editing, mandatory approvals |
 | Edit/delete original entries; offer reprocessing | Task management, reminders, actions, tools |
 | Retrieve processed and unprocessed information | Time-of-day workflows, dashboards |
-| Generated synthesis and original evidence | Cloud inference, sync, backend, analytics |
+| Generated synthesis and original evidence | Automatic provider fallback, sync, backend, analytics |
+| Apple Foundation Models or a user-configured model endpoint | App-managed model downloads, autonomous agents, model tool execution |
 | Manual unencrypted export and full replacement import | Custom encryption, automatic backup service |
 | Persistent Ask history and contextual follow-ups | Multiple Ask threads |
 
@@ -97,13 +98,13 @@ No placeholders for excluded features. Deferred ideas are not roadmap commitment
 
 ## 6. Platform and reference hardware
 
-Accepted: native iPad-first, M2 13-inch iPad Air as the reference device, Apple Foundation Models exclusively for production inference. iPhone 14 lacks Apple Intelligence eligibility; no independent runtime to accommodate it. iPhone and Android are deferred, not universal targets. Build and launch on an available iPad simulator and exercise feature workflows visually. Track Apple Intelligence availability, model assets and actual model behavior on the M2 iPad Air as reference-device questions. Foundation Models requires the iPadOS 26 generation or later. Confirm the app deployment target and SDK during project setup. No cloud fallback. Model unavailable must not prevent text capture, inspection, editing, export or deterministic search.
+Accepted: native iPad-first, M2 13-inch iPad Air as the reference device, Apple Foundation Models as the default production provider, with an explicit user-configured endpoint as an alternative. iPhone 14 lacks Apple Intelligence eligibility; no independent runtime to accommodate it. iPhone and Android are deferred, not universal targets. Build and launch on an available iPad simulator and exercise feature workflows visually. Track Apple Intelligence availability, model assets and actual model behavior on the M2 iPad Air as reference-device questions. Foundation Models requires the iPadOS 26 generation or later. Confirm the app deployment target and SDK during project setup. The app never switches providers automatically. Model unavailable must not prevent text capture, inspection, editing, export or deterministic search.
 
 Native modular design preserves understandable contracts, not speculative cross-platform code. A future native implementation may share data format, semantics, prompts and evaluation fixtures rather than source code. Use a development-only deterministic model fake; never expose fabricated AI answers as production results.
 
 ## 7. UX and interaction design
 
-Capture holds original entries, Memory shows what the system extracted, and Ask shows the conversation and evidence. The G2 shell uses a native sidebar and detail view for these three destinations. Later slices build out the workflows and verify keyboard support, adaptive layouts and accessibility. An inspectable memory list is sufficient for the MVP.
+Capture holds original entries, Memory shows what the system extracted, and Ask shows the conversation and evidence. The native sidebar provides these three destinations, plus Data for archives and Model for provider settings. Later slices build out the workflows and verify keyboard support, adaptive layouts and accessibility. An inspectable memory list is sufficient for the MVP.
 
 ```mermaid
 flowchart LR
@@ -330,6 +331,14 @@ Invariants: stable IDs; transactional changes; no valid memory referencing absen
 
 Start with deterministic full-text retrieval over original entries and derived memories, then resolve memory hits to original evidence, deduplicate, rank and fit a bounded context. Exact ranking, chunking, extraction prompt and token budget are feasibility outputs. Evaluate paraphrases and cross-date recall; add local semantic retrieval only if necessary and approved. Do not confuse an inspectable memory map with a mandatory graph database. Keep extraction structured and validated; malformed model output is a recoverable failure, not a reason to commit invalid data. Avoid repeated model passes without measured value. Stream answers only if it improves UX and does not undermine source validation. Model weights are unchanged; knowledge accumulation is not behavioral learning.
 
+### User-configured models
+
+The Model destination accepts a base URL, model ID and optional bearer API key for an OpenAI-compatible Chat Completions endpoint with JSON Schema structured outputs. This contract supports Ollama and other implementations of those API capabilities. Native provider-specific APIs and tool execution are outside this slice. The app requests only text and validates structured output using the same limits and provenance rules as the Apple adapter.
+
+The app requires HTTPS for hosted endpoints or any API key. Plain HTTP is available without credentials on loopback or RFC 1918 IPv4 addresses for a user-owned server. The app refuses redirects, avoids persistent HTTP cookies and caching, and caps response size and time. Local connections on physical iPad rely on iPadOS local-network permission. Users can switch back to Apple or forget the saved endpoint. Model settings and credentials are stored in a device-only Keychain item. Archives do not carry provider settings, consent, or keys.
+
+Changing providers applies to future requests. Existing memories and Ask history are retained, and changing provider does not reprocess saved entries. The source revision and pipeline version remain the durable provenance, while the chosen model ID is configuration metadata. Plain HTTP on a LAN is an explicit trust assumption and provides no transport encryption.
+
 ## 12. Privacy, security and data ownership
 
 ```mermaid
@@ -337,14 +346,15 @@ flowchart LR
  K[System keyboard outside app boundary] --> A
  subgraph Device[App-controlled device-only boundary]
  A[Text input] --> D[Protected local storage]
- D --> M[On-device inference]
+ D --> M[Default on-device inference]
  M --> D
  D --> E[Explicit export staging]
  end
  E -->|User chooses destination| F[Unencrypted archive outside app control]
+ D -->|Opt-in bounded inference request| G[User-configured endpoint]
 ```
 
-No app-initiated external transmission of personal data; no cloud inference, analytics, account, remote logging or automatic sync. System keyboard/dictation and third-party keyboards have independent privacy behavior; do not promise their processing is local. Enforce native iPadOS sandbox and file protection on databases, sidecars, indexes and temporary files. No app-level encryption, SQLCipher, custom key management or encrypted export. OS storage/transport may itself be encrypted; export payload is not app-encrypted. Exclude private app data from automatic cloud backups and verify behavior; exact protection class and locked-device implications require testing. No personal text in logs, crash attachments, test fixtures or repository. Verify App Store export compliance classification against actual dependencies and Apple requirements; no legal determination made here.
+Apple Foundation Models is the default and requires no configured server. The app sends bounded journal excerpts and relevant Ask context to a custom endpoint only after the user approves its address and explicitly starts Memory or Ask. The endpoint operator controls its processing and retention. There is no automatic provider fallback, app account, developer backend, analytics, remote logging or automatic sync. System keyboard/dictation and third-party keyboards have independent privacy behavior; do not promise their processing is local. Enforce native iPadOS sandbox and file protection on databases, sidecars, indexes and temporary files. No app-level encryption, SQLCipher, custom key management or encrypted export. OS storage/transport may itself be encrypted; export payload is not app-encrypted. Exclude private app data from automatic cloud backups and verify behavior; exact protection class and locked-device implications require testing. No personal text in logs, crash attachments, test fixtures or repository. Verify App Store export compliance classification against actual dependencies and Apple requirements; no legal determination made here.
 
 Threat boundaries: OS compromise, unlocked-device access, keyboard providers, user-shared archives and prior external copies are outside the app's full control. Privacy promises must accurately reflect those limits. The user controls where a manual export is saved. The selected provider governs storage and any subsequent sync of that archive.
 
@@ -361,7 +371,7 @@ OpenLocalSimpleBrain-backup.json
   payload      Base64-encoded UTF-8 JSON with entries, memories, processing, history
 ```
 
-The payload contains arrays of originals, single-source memories with revisions, processing checkpoints, and Ask turns with historical source references. UUIDs remain stable, and record dates use the same seconds-since-2001 convention. The app currently stores no separate durable user settings. The archive excludes derived search indexes. Use an uncompressed JSON envelope instead of the proposed ZIP to avoid an archive dependency and archive extraction. The full file limit is 64 MiB. Checksums detect accidental changes. The user sees an unencrypted-archive warning before selecting a destination. The app creates an in-memory snapshot, and the system file exporter handles writing it to the chosen provider.
+The payload contains arrays of originals, single-source memories with revisions, processing checkpoints, and Ask turns with historical source references. UUIDs remain stable, and record dates use the same seconds-since-2001 convention. Device-specific model settings and API keys live in Keychain and are outside the journal archive. The archive excludes derived search indexes. Use an uncompressed JSON envelope instead of the proposed ZIP to avoid an archive dependency and archive extraction. The full file limit is 64 MiB. Checksums detect accidental changes. The user sees an unencrypted-archive warning before selecting a destination. The app creates an in-memory snapshot, and the system file exporter handles writing it to the chosen provider.
 
 | Payload array | Object keys |
 |---|---|
@@ -429,7 +439,8 @@ All requirements below are proposed formalizations of accepted scope unless mark
 | FR-016 | Replacement import | After validation and explicit confirmation, the archive replaces all local app data. Cancellation or an invalid archive leaves existing data intact |
 | FR-017 | Model unavailable | Capture, edit, inspection, export and deterministic search remain usable; AI actions explain unavailability |
 | FR-018 | Ask history and follow-ups | Questions and answers survive relaunch and source edits or deletions. Follow-ups use eligible prior context and cite current evidence |
-| NFR-001 | Device-only privacy | Offline core workflow succeeds; network audit finds no app-initiated personal-data transmission |
+| FR-019 | Model provider | Apple Foundation Models is the default. Users can opt into a compatible endpoint using a base URL, model ID and optional key. |
+| NFR-001 | Local storage and explicit transfer | Offline core workflows work. Only explicit inference requests use the selected endpoint after consent. |
 | NFR-002 | OS security | Native protection and backup exclusion verified for private files and sidecars |
 | NFR-003 | Native UX | Human review against HIG; accessibility and adaptive iPad layouts tested |
 | NFR-004 | Maintainability | Definition of Done met and human review accepted |
@@ -467,6 +478,7 @@ The owner authorized simulator-first feasibility and execution through the MVP. 
 | G5 | Recall and synthesis | FR-010–013, FR-017–018; real model evaluations and source rendering |
 | G6 | Portability and privacy | FR-015–016, NFR-001–002/006; visually verified replacement, cancellation and error flows |
 | G7 | Release review preparation | Reviewable repository, Release simulator smoke check, privacy manifest and recorded device and distribution gaps |
+| G8 | User-configured inference | Explicit provider consent, unchanged default Apple route, and a simulator walkthrough using an already-installed Ollama model |
 
 ```mermaid
 flowchart LR
@@ -477,6 +489,7 @@ flowchart LR
  G4 --> G5[Ask]
  G5 --> G6[Portability]
  G6 --> G7[Release review]
+ G7 --> G8[User-configured models]
 ```
 
 Portability schema and privacy constraints influence G3 onward, not deferred design work. No calendar estimates before feasibility. Proposed repository: root README, LICENSE, AGENTS.md, PRODUCT_SPEC.md; native app under a reviewed Xcode layout; evaluations/ for synthetic fixtures; docs/decisions/ for later ADRs. Avoid empty modules and premature packages. Codex should report exact commands, results and unverified checks; Xcode 27.2 and the iPad Air 13-inch (M4) simulator with the 27.2 runtime are available. The owner can run a feasibility build on the physical M2 iPad Air.
@@ -531,6 +544,15 @@ Portability schema and privacy constraints influence G3 onward, not deferred des
 - The Release build bundled the privacy manifest and launched on the 13-inch M4 iPad Air simulator running iPadOS 27.2. The Debug synthetic-model argument left the Release build in its default journal with no synthetic model indicator. Keyword search opened the dated original. The local archive preview showed the expected counts and cancelling kept the default journal intact. Xcode skipped App Intents metadata because the app has no App Intents dependency.
 - Open release checks include successful Apple model extraction and synthesis on the M2 iPad Air, grouping and quality on real-model recall fixtures, reference-device performance and thermal behavior, end-to-end offline and network behavior, native file protection and backup behavior, VoiceOver and keyboard navigation, compact windows, production app icon, signing and App Store setup. The simulator cannot establish production model behavior or physical protections. Repository CI and dedicated formatter selection are deferred.
 
+### G8 user-configured inference decisions, 2026-11-28
+
+- Accept one saved endpoint configuration and retain it when switching to Apple Foundation Models. Forgetting the endpoint removes the configuration and selects Apple. Obtain approval before enabling or updating a custom destination. Present the active address in Memory and Ask.
+- The compatibility target is a text model accepting OpenAI-compatible Chat Completions, JSON Schema output and a completion token limit. The app supplies no tools and makes no model download requests. The first adapter uses the Chat Completions `max_tokens` limit. Hosted-provider compatibility and App Store disclosure for third-party AI sharing remain subject to release review.
+- Use the Mac’s installed Ollama server for development rather than changing macOS security or boot policy. External boot is a possible explanation for the original simulator failure. Its cause remains unconfirmed.
+- The unsigned simulator build could display provider settings but could not save them to Keychain. Xcode’s locally signed simulator build supplied an app identity and saved the consented endpoint successfully.
+- On the 13-inch M4 iPad Air simulator running iPadOS 27.2, the app used the Mac’s loopback Ollama server and installed `gemma3:4b` model to extract a fact from synthetic text. Memory showed the generated fact and its dated original. Model quality beyond the synthetic example and authenticated hosted endpoints remain unverified.
+- Ask used the same live endpoint and correctly answered where the synthetic notebook was placed. The dated citation opened the exact saved entry. The provider survived a process relaunch and could be switched back to Apple. Both signed Simulator configurations built successfully. The physical iPad’s local-network permission and LAN access remain unverified.
+
 ## 18. Definition of Done and code review
 
 A slice is ready for end review when the implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, applicable workflows reviewed visually in iPad Simulator, privacy and data integrity preserved, accessibility and HIG considered, documentation updated, and compiler warnings resolved or explained. Record each unmet or unverified acceptance criterion. The owner reviews the complete stack before merge. Keep diffs focused.
@@ -542,7 +564,7 @@ A slice is ready for end review when the implementation is readable and idiomati
 | 000 | Accepted | Engineering excellence governs all code, including AI-generated code; scope reduced before quality. |
 | 001 | Accepted, supersedes iPhone-first | Native iPad-first, M2 iPad Air reference; no iPhone/Android MVP. |
 | 002 | Accepted | Native modular Swift/SwiftUI; no cross-platform runtime; meaningful contracts only. |
-| 003 | Accepted | Apple on-device Foundation Models only; no cloud fallback or independent model runtime. |
+| 003 | Superseded by ADR-024 | Apple on-device Foundation Models as the sole production provider. |
 | 004 | Accepted, supersedes voice capture | Text only; system dictation outside app responsibility; no audio pipeline. |
 | 005 | Accepted | One unified memory space; no threads or classification; bounded context internally. |
 | 006 | Accepted | Explicit memory consolidation, cancellable; no autonomous background inference. Foreground-only lifecycle details proposed. |
@@ -563,6 +585,7 @@ A slice is ready for end review when the implementation is readable and idiomati
 | 021 | Implemented, pending end review | Use FTS5 and bounded local context for Ask. Persist completed turns and source revisions. Resolve original evidence from the database and leave historical text intact across source changes. |
 | 022 | Implemented, pending end review | Use a versioned, uncompressed JSON archive capped at 64 MiB and checked with SHA-256. The system picker provides destinations, and import replaces the complete dataset atomically after validation and confirmation. |
 | 023 | Implemented, pending end review | Propose MIT for source distribution and bundle the app’s privacy manifest. Keep actual distribution and platform validation pending end review. |
+| 024 | Implemented, pending end review | Keep Apple Foundation Models as the default and add explicit, user-configured OpenAI-compatible endpoints. Store endpoint settings in device-only Keychain and never download models or switch providers automatically. |
 
 ADR-000 alternatives: feature-first rapid prototyping, accepting generated code merely because it compiles, or introducing a heavyweight architecture upfront. Rejected because they undermine maintainability or simplicity. Consequences: human review, explicit quality gates, smaller scope, deliberate exceptions documented. For all future ADRs record context, decision, alternatives, rationale, consequences, status and superseded records. Do not silently rewrite accepted decisions.
 
@@ -582,7 +605,7 @@ ADR-000 alternatives: feature-first rapid prototyping, accepting generated code 
 | O-10 | Performance and AI quality thresholds | Approve before release when reference-device evidence is available |
 | O-11 | License, CI, formatter and App Store compliance | MIT proposed in ADR-023. CI, formatter and distribution verification remain open |
 
-Key risks: limited model context and hallucination; inadequate retrieval of paraphrases; thermal throttling and OS interruption; stale derived data after edits; archive exposure and malformed imports; unavailable model; AI-generated complexity. Mitigate through bounded retrieval, authentic sources, explicit processing, transactional provenance, atomic replacement import, availability states and review gates. If model quality is insufficient, stop and review scope rather than adding cloud inference or unsupported runtimes.
+Key risks: limited model context and hallucination; inadequate retrieval of paraphrases; thermal throttling and OS interruption; stale derived data after edits; archive exposure and malformed imports; unavailable model; AI-generated complexity. Mitigate through bounded retrieval, authentic sources, explicit processing, transactional provenance, atomic replacement import, availability states and review gates. If a provider is unavailable or returns an invalid response, preserve the draft or pending source and show a recoverable error. Deterministic search remains usable.
 
 ## 21. Reference material and review protocol
 
@@ -590,7 +613,9 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: use this document and AGENTS.md while implementing each slice. Record assumptions, deviations, requirement changes and evidence with the relevant pull request. The owner reviews the complete stack and decides on merge and release.
 
-**Revision history:** 0.9.1 — recorded release review preparation, distribution assumptions and remaining physical-device evidence.
+**Revision history:** 0.10.0 — added explicit user-configured model endpoints alongside Apple Foundation Models and updated the privacy boundary.
+
+0.9.1 — recorded release review preparation, distribution assumptions and remaining physical-device evidence.
 
 0.9.0 — recorded full archive replacement, the JSON portability format, and privacy verification limits.
 

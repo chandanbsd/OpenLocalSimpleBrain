@@ -26,7 +26,7 @@ struct ModelAnswer: Sendable {
 @MainActor @Observable
 final class AskSession {
     private let store: JournalStore
-    private let model: any JournalModel
+    private let settings: ModelSettings
     private var work: Task<Void, Never>?
     private(set) var history: [AskTurn] = []
     private(set) var matches: [JournalEntry]?
@@ -36,12 +36,15 @@ final class AskSession {
     var draft = ""
 
     var isWorking: Bool { work != nil }
-    var unavailableReason: String? { model.unavailableReason }
+    var unavailableReason: String? { settings.model.unavailableReason }
+    var endpointAddress: String? {
+        JournalRuntime.usesSyntheticModel ? nil : settings.activeEndpoint?.baseURL.absoluteString
+    }
     var draftTooLong: Bool { draft.utf8.count > 1_200 }
 
-    init(store: JournalStore, model: any JournalModel) {
+    init(store: JournalStore, settings: ModelSettings) {
         self.store = store
-        self.model = model
+        self.settings = settings
     }
 
     func refresh() async {
@@ -61,6 +64,7 @@ final class AskSession {
     func start(searchOnly: Bool) {
         guard work == nil, !draftTooLong, !draft.allSatisfy(\.isWhitespace) else { return }
         let submitted = draft
+        let model = settings.model
         matches = nil
         message = nil
         work = Task {
@@ -69,7 +73,7 @@ final class AskSession {
                 if searchOnly {
                     matches = try await store.searchEntries(for: [submitted])
                 } else {
-                    let turn = try await respond(to: submitted)
+                    let turn = try await respond(to: submitted, using: model)
                     history.insert(turn, at: 0)
                     if draft.utf8.elementsEqual(submitted.utf8) { draft = "" }
                 }
@@ -81,7 +85,7 @@ final class AskSession {
                 } else if case JournalModelError.invalidResponse = error {
                     message = "The model returned an answer with invalid sources. Try again."
                 } else {
-                    message = unavailableReason ?? (searchOnly
+                    message = model.unavailableReason ?? (error as? EndpointError)?.errorDescription ?? (searchOnly
                         ? "Couldn’t search your entries. Try again."
                         : "Couldn’t answer on this iPad. Try asking again or search your entries.")
                 }
@@ -106,7 +110,7 @@ final class AskSession {
         try await store.source(for: citation)
     }
 
-    private func respond(to question: String) async throws -> AskTurn {
+    private func respond(to question: String, using model: any JournalModel) async throws -> AskTurn {
         let generation = await store.datasetGeneration
         let previous = try await store.recentAskContext()
         let phrases = [question] + previous.reversed().map(\.question)
@@ -206,6 +210,9 @@ struct AskView: View {
             Section("Question") {
                 if JournalRuntime.usesSyntheticModel {
                     Text("Synthetic model · development data").foregroundStyle(.secondary)
+                }
+                if let address = session.endpointAddress {
+                    LabeledContent("Model endpoint", value: address)
                 }
                 TextField("Ask about your entries", text: $session.draft, axis: .vertical)
                     .lineLimit(2...5)

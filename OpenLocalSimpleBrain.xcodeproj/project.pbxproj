@@ -20,6 +20,8 @@
 		000000000000000000000025 /* ArchiveStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000022 /* ArchiveStore.swift */; };
 		000000000000000000000026 /* ArchiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000023 /* ArchiveView.swift */; };
 		000000000000000000000028 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000027 /* PrivacyInfo.xcprivacy */; };
+		00000000000000000000002C /* EndpointJournalModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002A /* EndpointJournalModel.swift */; };
+		00000000000000000000002D /* ModelSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002B /* ModelSettings.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -38,6 +40,9 @@
 		000000000000000000000022 /* ArchiveStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveStore.swift; sourceTree = "<group>"; };
 		000000000000000000000023 /* ArchiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveView.swift; sourceTree = "<group>"; };
 		000000000000000000000027 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		00000000000000000000002A /* EndpointJournalModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndpointJournalModel.swift; sourceTree = "<group>"; };
+		00000000000000000000002B /* ModelSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelSettings.swift; sourceTree = "<group>"; };
+		00000000000000000000002E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -54,6 +59,9 @@
 			children = (
 				000000000000000000000002 /* OpenLocalSimpleBrainApp.swift */,
 				000000000000000000000010 /* App.xcconfig */,
+				00000000000000000000002E /* Info.plist */,
+				00000000000000000000002B /* ModelSettings.swift */,
+				00000000000000000000002A /* EndpointJournalModel.swift */,
 				000000000000000000000027 /* PrivacyInfo.xcprivacy */,
 				000000000000000000000023 /* ArchiveView.swift */,
 				000000000000000000000022 /* ArchiveStore.swift */,
@@ -137,6 +145,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000001 /* OpenLocalSimpleBrainApp.swift in Sources */,
+				00000000000000000000002D /* ModelSettings.swift in Sources */,
+				00000000000000000000002C /* EndpointJournalModel.swift in Sources */,
 				000000000000000000000026 /* ArchiveView.swift in Sources */,
 				000000000000000000000025 /* ArchiveStore.swift in Sources */,
 				000000000000000000000024 /* JournalArchive.swift in Sources */,

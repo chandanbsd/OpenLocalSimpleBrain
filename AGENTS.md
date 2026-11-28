@@ -5,13 +5,13 @@ Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) before planning or editing. It is the ca
 
 ## Non-negotiable constraints
 - Engineering excellence: readable, elegant, idiomatic, maintainable production code; correctness, privacy and data integrity are mandatory. Reduce scope rather than quality.
-- Native iPadOS first, Swift/SwiftUI, M2 iPad Air reference. Apple Foundation Models only in production; no cloud fallback. No iPhone/Android targets without approval.
+- Native iPadOS first, Swift/SwiftUI, M2 iPad Air reference. Apple Foundation Models is the default. Users may explicitly select their own compatible model endpoint. Never switch providers automatically or download models. No iPhone/Android targets without approval.
 - Text only. No microphone, speech recognition, audio retention or app dictation pipeline.
 - One unified memory space. Preserve original text and derived memories with provenance. Derived memories are read-only. Keep affected memories visible as stale during pending and active reprocessing and exclude them from retrieval. Automatic persistence after explicitly initiated extraction; no per-memory approval.
 - No autonomous background inference, learning, actions, reminders, tools, classification, dashboards or multi-thread features.
 - Ask retrieves current raw and valid derived information; synthesis separate from authentic database evidence. Never fabricate source quotations or identifiers. Persist one Ask conversation. Source edits and deletions leave saved questions and answers intact. Exclude answers with superseded or deleted sources from follow-up context. Resolve citations for new answers against current sources.
 - Keep deterministic searches independent of model availability and history. Revalidate source revisions when committing a generated answer. Preserve the pending question draft if synthesis fails.
-- No app-initiated external personal-data transmission, accounts, telemetry, backend or sync. Native OS protection only. Manual unencrypted export with an explicit warning. Let the user choose any destination offered by the system file picker. Import atomically replaces all current app data with the validated archive after explicit confirmation. Restore archived memories, Ask history and processing state. Run extraction only after explicit user action. No custom encryption.
+- Keep journal storage local. Only explicitly requested Memory or Ask work may send bounded text to the exact user-approved endpoint. Require HTTPS for hosted endpoints and all API keys, allow keyless HTTP on supported local addresses, and reject redirects. Store endpoint setup and credentials in device-only Keychain and exclude them from journal archives, app sync and logs. No app accounts, telemetry, developer backend or sync. Native OS protection only. Manual unencrypted export with an explicit warning. Let the user choose any destination offered by the system file picker. Import atomically replaces all current app data with the validated archive after explicit confirmation. Restore archived memories, Ask history and processing state. Run extraction only after explicit user action. No custom encryption.
 - Keep the versioned archive format independent of the SQLite schema. Validate size, checksum and record integrity before replacing data, then rebuild and verify search in the replacement transaction.
 - Never use real diary data in logs, fixtures, commits or external tools.
 
@@ -40,7 +40,7 @@ Open `OpenLocalSimpleBrain.xcodeproj` and run the shared `OpenLocalSimpleBrain` 
 ```sh
 xcodebuild -project OpenLocalSimpleBrain.xcodeproj -scheme OpenLocalSimpleBrain \
   -configuration Debug -destination 'platform=iOS Simulator,name=iPad Air 13-inch (M4),OS=27.2' \
-  -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
+  -derivedDataPath DerivedData CODE_SIGN_IDENTITY=- build
 
 simulator_id=00021FB9-2B69-47A3-AF41-8AF509CE9D2A
 xcrun simctl bootstatus "$simulator_id" -b
@@ -50,6 +50,10 @@ xcrun simctl launch --terminate-running-process "$simulator_id" org.openlocalsim
 
 Use Device Hub for visual review. Consult the open decisions and gate sequence in `PRODUCT_SPEC.md`.
 
+Keep Simulator signing enabled for model settings. Xcode's local signature supplies the app identity needed by Simulator Keychain.
+
 For a synthetic model walkthrough in the Debug simulator build, append `-UseSyntheticJournalModel` to the launch command. This opens an isolated journal and labels the synthetic model in the UI. Use only synthetic text in both simulator modes, and report production Foundation Models behavior separately.
+
+To exercise real external inference in Simulator, configure Model with the running loopback Ollama server, `http://127.0.0.1:11434/v1`, and an installed model ID. Leave the key blank and use synthetic journal text. This app never downloads models. On a physical iPad, enter the Mac’s reachable LAN address or an HTTPS endpoint instead of loopback.
 
 For a Release simulator walkthrough, use `-configuration Release` and install the app from `DerivedData/Build/Products/Release-iphonesimulator`. Report simulator observations separately from physical-device and distribution evidence. The MIT license and privacy manifest are in the stack for owner review.

@@ -7,14 +7,16 @@ struct OpenLocalSimpleBrainApp: App {
     @State private var askSession: AskSession
     @State private var archiveSession: ArchiveSession
     private let store: JournalStore
+    private let modelSettings: ModelSettings
 
     init() {
         let directory = JournalRuntime.usesSyntheticModel ? "Journal-Synthetic" : "Journal"
         let store = JournalStore(directoryName: directory)
-        let model = JournalRuntime.model()
+        let settings = ModelSettings()
         self.store = store
-        _memoryProcessor = State(initialValue: MemoryProcessor(store: store, model: model))
-        _askSession = State(initialValue: AskSession(store: store, model: model))
+        modelSettings = settings
+        _memoryProcessor = State(initialValue: MemoryProcessor(store: store, settings: settings))
+        _askSession = State(initialValue: AskSession(store: store, settings: settings))
         _archiveSession = State(initialValue: ArchiveSession(store: store))
     }
 
@@ -22,7 +24,7 @@ struct OpenLocalSimpleBrainApp: App {
         WindowGroup {
             MemoryWorkspace(
                 store: store, memoryProcessor: memoryProcessor,
-                askSession: askSession, archiveSession: archiveSession
+                askSession: askSession, archiveSession: archiveSession, modelSettings: modelSettings
             )
             .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
                 memoryProcessor.thermalStateChanged()
@@ -46,6 +48,7 @@ private struct MemoryWorkspace: View {
     let memoryProcessor: MemoryProcessor
     let askSession: AskSession
     let archiveSession: ArchiveSession
+    let modelSettings: ModelSettings
     @State private var captureSession = CaptureSession()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selection: Destination? = .capture
@@ -82,6 +85,8 @@ private struct MemoryWorkspace: View {
             AskView(session: askSession, isProcessingMemories: memoryProcessor.isRunning)
         case .data:
             ArchiveView(session: archiveSession, isModelBusy: memoryProcessor.isRunning || askSession.isWorking)
+        case .model:
+            ModelSettingsView(settings: modelSettings, isBusy: memoryProcessor.isRunning || askSession.isWorking)
         case nil:
             ContentUnavailableView("Select a section", systemImage: "sidebar.left")
         }
@@ -93,6 +98,7 @@ private enum Destination: CaseIterable, Identifiable {
     case memory
     case ask
     case data
+    case model
 
     var id: Self { self }
 
@@ -102,6 +108,7 @@ private enum Destination: CaseIterable, Identifiable {
         case .memory: "Memory"
         case .ask: "Ask"
         case .data: "Data"
+        case .model: "Model"
         }
     }
 
@@ -111,6 +118,7 @@ private enum Destination: CaseIterable, Identifiable {
         case .memory: "tray"
         case .ask: "bubble.left"
         case .data: "externaldrive"
+        case .model: "slider.horizontal.3"
         }
     }
 }

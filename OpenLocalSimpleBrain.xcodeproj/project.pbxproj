@@ -11,6 +11,9 @@
 		000000000000000000000014 /* SQLiteDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000011 /* SQLiteDatabase.swift */; };
 		000000000000000000000015 /* JournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000012 /* JournalStore.swift */; };
 		000000000000000000000016 /* CaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000013 /* CaptureView.swift */; };
+		00000000000000000000001A /* MemoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000017 /* MemoryStore.swift */; };
+		00000000000000000000001B /* JournalModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000018 /* JournalModel.swift */; };
+		00000000000000000000001C /* MemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000019 /* MemoryView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -20,6 +23,9 @@
 		000000000000000000000011 /* SQLiteDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteDatabase.swift; sourceTree = "<group>"; };
 		000000000000000000000012 /* JournalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalStore.swift; sourceTree = "<group>"; };
 		000000000000000000000013 /* CaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureView.swift; sourceTree = "<group>"; };
+		000000000000000000000017 /* MemoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryStore.swift; sourceTree = "<group>"; };
+		000000000000000000000018 /* JournalModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalModel.swift; sourceTree = "<group>"; };
+		000000000000000000000019 /* MemoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -36,6 +42,9 @@
 			children = (
 				000000000000000000000002 /* OpenLocalSimpleBrainApp.swift */,
 				000000000000000000000010 /* App.xcconfig */,
+				000000000000000000000019 /* MemoryView.swift */,
+				000000000000000000000018 /* JournalModel.swift */,
+				000000000000000000000017 /* MemoryStore.swift */,
 				000000000000000000000013 /* CaptureView.swift */,
 				000000000000000000000012 /* JournalStore.swift */,
 				000000000000000000000011 /* SQLiteDatabase.swift */,
@@ -98,6 +107,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000001 /* OpenLocalSimpleBrainApp.swift in Sources */,
+				00000000000000000000001C /* MemoryView.swift in Sources */,
+				00000000000000000000001B /* JournalModel.swift in Sources */,
+				00000000000000000000001A /* MemoryStore.swift in Sources */,
 				000000000000000000000016 /* CaptureView.swift in Sources */,
 				000000000000000000000015 /* JournalStore.swift in Sources */,
 				000000000000000000000014 /* SQLiteDatabase.swift in Sources */,
@@ -111,6 +123,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ENABLE_TESTABILITY = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;

@@ -1,7 +1,7 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.6.0 · **Date:** 2026-11-28 · **Status:** MVP implementation authorized in autopilot, end review pending
+**Version:** 0.7.0 · **Date:** 2026-11-28 · **Status:** MVP implementation authorized in autopilot, end review pending
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
@@ -50,7 +50,7 @@ The ordering is a proposed review aid, not permission to compromise any required
 | Architecture | Boundaries, contracts, ADRs | Proposed design here |
 | Feasibility | Simulator launch and platform probes | Initial results recorded under G1 |
 | Planning | Approved vertical slices and backlog | Proposed gates below |
-| Implementation | Stacked feature pull requests | G3 Capture and durable store |
+| Implementation | Stacked feature pull requests | G4 Memory consolidation and inspection |
 | Validation | Visual iPad Simulator verification | Slice observations recorded in §17 |
 | Release | Open-source repository and free App Store build | Not started |
 | Maintenance | Reviewed fixes and evidence-driven improvements | Deferred |
@@ -176,7 +176,7 @@ stateDiagram-v2
  Completed --> Idle
 ```
 
-Proposed MVP foreground-only processing: one inference operation at a time, bounded batches, transactional checkpoint per entry or other approved atomic unit. Cancellation stops scheduling new work and requests cooperative cancellation of active work; do not promise instant runtime interruption. Commit only complete validated outputs. Recover unfinished work after termination without auto-resuming. New or edited entries during a run must not be marked processed for an obsolete revision. Progress reflects committed units, not estimated token completion. No autonomous background tasks. Future background continuation is not in scope. iPadOS can suspend or terminate apps; lifecycle and thermal behavior require physical testing.
+The foreground Memory action selects up to 20 pending entries at a time, oldest first, with one inference operation at a time. Long entries are read in bounded chunks. The store commits one complete source revision at a time and leaves interrupted work pending. Cancellation requests cooperative interruption and stops subsequent work. The processor pauses when the app becomes inactive or reaches serious or critical thermal state. Progress counts committed entries. Starting another batch requires a new user action. Physical-device lifecycle and thermal behavior remain unverified.
 
 ### Editing and deletion
 
@@ -193,9 +193,9 @@ flowchart TD
  E --> I[Exclude stale memory from answers]
 ```
 
-Accepted: users can edit or delete original entries. Derived memories are read-only, including deletion. On edit, mark affected memories stale and update the search index in the same transaction as the entry update. Keep stale memories visible and labeled in Memory while reprocessing is pending or running. Exclude them from retrieval and Ask context. Offer explicit reprocessing. Proposed: retire superseded stale records after successful replacement processing.
+Users can edit or delete original entries. Derived memories are read-only, including deletion. An edit increments the source revision, which makes previously derived memories stale in the same transaction. Keep stale memories visible and labeled in Memory while reprocessing is pending or running. Exclude them from retrieval and Ask context. Offer explicit reprocessing. Successful reprocessing replaces the stale records for that source in the same transaction as the new processing checkpoint.
 
-Proposed source deletion policy: remove the original, dependent memories and index records. This includes multi-source memories that depend on the deleted entry. Do not retain deleted text in hidden entry revisions or logs. Source edits and deletions leave saved Ask history intact. Saved answers may still contain information from an edited or deleted entry. Existing external exports cannot be recalled.
+Deleting an original removes its dependent memories and processing checkpoint through SQLite foreign keys. Each G4 memory has one source entry and revision. Preserve saved Ask history across source edits and deletions. Saved answers may still contain information from an edited or deleted entry. Existing external exports cannot be recalled.
 
 ### Ask
 
@@ -494,6 +494,15 @@ Portability schema and privacy constraints influence G3 onward, not deferred des
 - This slice introduces the unified entry store and the Capture portions of FR-001, FR-002, FR-007 and FR-008. Search across entries, dependent memory invalidation and historical Ask behavior ship with G4 and G5.
 - Visual verification on the 13-inch M4 iPad Air simulator running iPadOS 27.2 showed disabled Save for a blank draft, two successful saves in newest-first order, and draft clearing after each save. The edit survived relaunch. Cancelling the delete dialog preserved the entry, and confirming deletion removed it through the next relaunch. An initial fresh-launch storage failure was reproduced and corrected by giving SQLite the decoded filesystem path for Application Support. Injected save failures, physical file protection and visual accessibility checks beyond the shell remain unverified.
 
+### G4 consolidation decisions, 2026-11-28
+
+- Schema version 2 stores memories and processing checkpoints. Each model operation processes bounded text from a single entry. Each memory therefore carries a single source ID and revision. Related facts across entries are combined in Ask rather than storing multi-source memories in this slice.
+- The production app uses Apple Foundation Models structured generation. It records pipeline version 1 and omits a model build identity because the adapter has no observable identifier for the system model build. Model and invalid-output errors leave the source pending and show a retry message. Failed attempts and task progress are transient UI state. A successful extraction with zero facts checkpoints the source normally.
+- A Debug simulator-only launch argument enables a synthetic model and a separate storage directory with a visible indicator. It exercises commits, failure recovery and UI state using synthetic text. Real Apple model quality remains a separate check.
+- On the iPad Air simulator, the G3 saved entry remained visible after migration. Explicit processing with Apple Foundation Models failed recoverably, leaving one pending entry and zero memories.
+- With the isolated synthetic model, two captures remained pending until explicitly processed. Cancelling after one committed entry kept that memory and left the other source pending after relaunch. Explicit retry completed the remaining entry. The Memory Source sheet showed the extracted text and a dated, read-only original.
+- Editing a source kept its stale memory visible before and during processing. The Capture shortcut opened Memory. A successful run replaced the stale record, and deleting a different source removed its memory through relaunch. The last run’s status remains visible until the next run alongside the current pending count. Production extraction quality, real-model cancellation, and thermal interruption remain unverified.
+
 ## 18. Definition of Done and code review
 
 A slice is ready for end review when the implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, applicable workflows reviewed visually in iPad Simulator, privacy and data integrity preserved, accessibility and HIG considered, documentation updated, and compiler warnings resolved or explained. Record each unmet or unverified acceptance criterion. The owner reviews the complete stack before merge. Keep diffs focused.
@@ -522,6 +531,7 @@ A slice is ready for end review when the implementation is readable and idiomati
 | 017 | Accepted | Manual unencrypted export with warning. Import restores the full archive and replaces current app data after validation and explicit confirmation. |
 | 018 | Accepted | Users choose any system file picker destination for manual exports, including iCloud Drive and other Files providers when available. |
 | 019 | Implemented, pending end review | Use platform SQLite with actor isolation, versioned schema and native protection, preserving exact accepted text. Keep drafts in memory and apply revision checks to edits and deletions. |
+| 020 | Implemented, pending end review | Use single-source memory records, revision-derived validity, and a transactional per-entry checkpoint. A successful replacement retires stale records. Foreground queues stop on cancellation, inactivity or high thermal state. |
 
 ADR-000 alternatives: feature-first rapid prototyping, accepting generated code merely because it compiles, or introducing a heavyweight architecture upfront. Rejected because they undermine maintainability or simplicity. Consequences: human review, explicit quality gates, smaller scope, deliberate exceptions documented. For all future ADRs record context, decision, alternatives, rationale, consequences, status and superseded records. Do not silently rewrite accepted decisions.
 
@@ -531,7 +541,7 @@ ADR-000 alternatives: feature-first rapid prototyping, accepting generated code 
 |---|---|---|
 | O-01 | Exact OS/SDK, Apple Intelligence availability and model quality | Simulator observations in G1, deployment target in G2, reference-device evidence tracked separately |
 | O-02 | FTS ranking and context limits | G5. Platform SQLite selected in G3, FTS5 confirmed by the G1 simulator probe |
-| O-03 | Stale memory cleanup after successful reprocessing and exact source deletion cascade | G4 implementation, document for end review |
+| O-03 | Stale memory cleanup and source deletion cascade | G4 implementation recorded in ADR-020 |
 | O-04 | Foreground pause/cancel, thermal policy, atomic work unit | G1/G4 device experiments |
 | O-05 | Native navigation and detailed UI | G2 shell established, review completed workflows at end |
 | O-06 | Archive schema and validation limits | G6 implementation, document for end review |
@@ -549,7 +559,9 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: use this document and AGENTS.md while implementing each slice. Record assumptions, deviations, requirement changes and evidence with the relevant pull request. The owner reviews the complete stack and decides on merge and release.
 
-**Revision history:** 0.6.0 — recorded autopilot authorization, end review, and the Capture and durable storage implementation.
+**Revision history:** 0.7.0 — recorded explicit Memory consolidation, schema migration, and model verification limits.
+
+0.6.0 — recorded autopilot authorization, end review, and the Capture and durable storage implementation.
 
 0.5.1 — recorded the G2 native shell, project tooling and visual simulator observations.
 

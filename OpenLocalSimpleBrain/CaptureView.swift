@@ -9,11 +9,13 @@ final class CaptureSession {
     var isSaving = false
     var showingLoadError = false
     var showingSaveError = false
+    var offersReprocessing = false
 }
 
 struct CaptureView: View {
     let store: JournalStore
     @Bindable var session: CaptureSession
+    let openMemory: () -> Void
     @State private var editingEntry: JournalEntry?
 
     var body: some View {
@@ -31,6 +33,13 @@ struct CaptureView: View {
                     }
                 }
                 .disabled(!session.loaded || session.isSaving || session.draft.allSatisfy(\.isWhitespace))
+            }
+
+            if session.offersReprocessing {
+                Button("Review Pending Memories", systemImage: "arrow.right") {
+                    session.offersReprocessing = false
+                    openMemory()
+                }
             }
 
             Section("Saved entries") {
@@ -67,8 +76,11 @@ struct CaptureView: View {
         .navigationTitle("Capture")
         .sheet(item: $editingEntry) { entry in
             EntryEditor(entry: entry, store: store) { updated in
-                if let updated, let index = session.entries.firstIndex(where: { $0.id == updated.id }) {
-                    session.entries[index] = updated
+                if let updated {
+                    if let index = session.entries.firstIndex(where: { $0.id == updated.id }) {
+                        session.entries[index] = updated
+                    }
+                    session.offersReprocessing = true
                 } else {
                     session.entries.removeAll { $0.id == entry.id }
                 }
@@ -156,7 +168,7 @@ private struct EntryEditor: View {
                     Button("Cancel", role: .cancel) {}
                     Button("Delete", role: .destructive) { commit(delete: true) }
                 } message: {
-                    Text("This entry will be removed from Capture.")
+                    Text("This entry and its extracted memories will be deleted.")
                 }
                 .alert("Couldn’t Update Entry", isPresented: $showingError) {
                     Button("OK", role: .cancel) {}

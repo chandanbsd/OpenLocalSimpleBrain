@@ -2,14 +2,18 @@ import SwiftUI
 
 @main
 struct OpenLocalSimpleBrainApp: App {
+    private let store = JournalStore()
+
     var body: some Scene {
         WindowGroup {
-            MemoryWorkspace()
+            MemoryWorkspace(store: store)
         }
     }
 }
 
 private struct MemoryWorkspace: View {
+    let store: JournalStore
+    @State private var captureSession = CaptureSession()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selection: Destination? = .capture
 
@@ -23,7 +27,9 @@ private struct MemoryWorkspace: View {
             .navigationTitle("Simple Brain")
             .navigationSplitViewColumnWidth(ideal: dynamicTypeSize.isAccessibilitySize ? 410 : 320)
         } detail: {
-            if let selection {
+            if selection == .capture {
+                CaptureView(store: store, session: captureSession)
+            } else if let selection {
                 ContentUnavailableView(selection.emptyTitle, systemImage: selection.symbol)
                     .navigationTitle(selection.title)
             } else {

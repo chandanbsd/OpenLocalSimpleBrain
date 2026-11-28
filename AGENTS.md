@@ -1,7 +1,7 @@
 # AGENTS.md — OpenLocalSimpleBrain
 
 ## Authority and workflow
-Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) before planning or editing. It is the canonical product and architecture baseline. This file governs implementation conduct, not scope. The owner must approve the written baseline and authorize a specific implementation slice. Do not interpret this file as authorization to implement the entire app. If requirements conflict, are ambiguous, or a consequential decision is open, stop and ask the owner. Do not silently resolve product or architecture questions. Keep both documents in version control. Record approved product changes in the specification and decision register, and update this file when implementation instructions change.
+Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) before planning or editing. It is the canonical product and architecture baseline. The owner approved continuing through the MVP in autopilot and will review the complete stack at the end. Make reasonable in-scope assumptions and record arguable choices, deviations and verification limits in the specification and, where they change implementation guidance, in this file. Commit both documents with the relevant pull request. Escalate only issues that require owner authority or materially change the agreed scope.
 
 ## Non-negotiable constraints
 - Engineering excellence: readable, elegant, idiomatic, maintainable production code; correctness, privacy and data integrity are mandatory. Reduce scope rather than quality.
@@ -16,7 +16,7 @@ Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) before planning or editing. It is the ca
 ## Before each change
 1. Read relevant requirements, ADRs and existing code. Identify the authorized gate and requirement IDs.
 2. Inspect actual repository state, SDK and available tools. Do not assume files or build commands exist.
-3. Propose the smallest correct design, affected files, simulator checks, risks and open decisions. Obtain human approval for consequential choices or scope changes.
+3. Choose the smallest correct design, affected files and simulator checks. Record consequential in-scope choices and risks for end review.
 4. Keep changes focused. Do not introduce dependencies, frameworks, new targets, schema changes or unrelated refactors without rationale and review.
 
 ## Implementation standards
@@ -25,7 +25,7 @@ Use Swift API Design Guidelines and Apple HIG. Prefer native components, accessi
 ## Verification and review
 Focus on feature development. Do not write unit or integration tests. Verify features visually by running the app in iPad Simulator and exercising the visible workflows with synthetic data. Check the applicable success, failure, cancellation and relaunch states. Report the simulator and OS, what was observed, and which criteria remain unverified. Record the build and launch commands once established. Do not infer on-device model behavior, privacy or performance from a simulator observation.
 
-Before requesting acceptance, review the diff for readability, unnecessary complexity, correctness, data integrity, privacy, accessibility, concurrency, errors, tests and documentation. Report requirement IDs addressed, changed files, simulator observations, blockers, assumptions, unverified checks and any proposed deviations. Human review is required before merge or moving to the next gate. Do not publish, release, merge or modify unrelated user work without authorization.
+Before handing off the stack, review the diffs for readability, correctness, data integrity, privacy, accessibility, concurrency, recoverable errors and documentation. Record requirement IDs addressed, simulator observations, assumptions, deviations and unverified checks per slice. Leave the pull requests open for the owner's end review and merge decision.
 
 ## Pull requests
 

@@ -1,11 +1,11 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.5.1 · **Date:** 2026-11-28 · **Status:** G2 native shell approved for implementation
+**Version:** 0.6.0 · **Date:** 2026-11-28 · **Status:** MVP implementation authorized in autopilot, end review pending
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
-This document consolidates the discovery discussions. Accepted decisions reflect explicit owner direction; proposed designs are not approvals. Use visual iPad Simulator verification during feature development. Track reference-device evidence separately. Production implementation and subsequent gates require owner approval. Earlier conversational proposals that conflict with this baseline are superseded.
+This document consolidates the discovery discussions. Use visual iPad Simulator verification during feature development and track reference-device evidence separately. The owner authorized continuing through the MVP in autopilot, documenting assumptions and deviations in the relevant stacked pull requests and deferring owner review to the complete stack.
 
 ## 1. Executive summary
 
@@ -50,8 +50,8 @@ The ordering is a proposed review aid, not permission to compromise any required
 | Architecture | Boundaries, contracts, ADRs | Proposed design here |
 | Feasibility | Simulator launch and platform probes | Initial results recorded under G1 |
 | Planning | Approved vertical slices and backlog | Proposed gates below |
-| Implementation | Reviewed feature code | G2 native shell submitted for review |
-| Validation | Visual iPad Simulator verification | G2 observations recorded in §17 |
+| Implementation | Stacked feature pull requests | G3 Capture and durable store |
+| Validation | Visual iPad Simulator verification | Slice observations recorded in §17 |
 | Release | Open-source repository and free App Store build | Not started |
 | Maintenance | Reviewed fixes and evidence-driven improvements | Deferred |
 
@@ -63,10 +63,10 @@ flowchart TD
  H -->|No| R
  H -->|Yes| P[Simulator-first feasibility]
  P --> I[Small implementation slice]
- I --> T[Tests, evaluation, review]
- T --> Q{Human accepts?}
- Q -->|No| I
- Q -->|Yes| N[Next slice or release gate]
+ I --> T[Visual simulator verification and documentation]
+ T --> N{MVP stack ready?}
+ N -->|No| I
+ N -->|Yes| Q[Owner reviews the complete stack]
 ```
 
 A PRD describes what and why; an SRS makes requirements testable; high-level design defines system boundaries; low-level design specifies implementation details; ADRs record decisions and rationale; a backlog breaks approved work into slices. This master document combines the early versions of these artifacts. Split out detailed designs only when justified; link them back to requirement IDs. Do not create parallel conflicting specifications.
@@ -160,7 +160,7 @@ sequenceDiagram
  Note over UI,S: No inference on capture
 ```
 
-Save acknowledgment follows durable commit. Preserve submitted text without AI modification. Do not infer whether it was typed or dictated. Failed saves retain draft and offer retry (proposed UX). No daily routine assumptions. Capture timestamp and time zone support later local analysis without analytics instrumentation.
+Save acknowledgment follows durable commit. Preserve accepted text exactly. A draft needs at least one non-whitespace character. Failed saves retain the draft for retry, and changing destinations retains the draft while the current window is open. Capture timestamp and time zone support later local analysis without analytics instrumentation.
 
 ### Consolidation
 
@@ -324,7 +324,7 @@ erDiagram
 
 Proposed identity scheme: stable UUIDs for entries and memories. Entries keep their UUID across edits. Memories link to source entry UUIDs and revisions. Export and restore preserve archived UUIDs and provenance. Regenerated memories receive fresh UUIDs.
 
-Invariants: stable IDs; transactional changes; no valid memory referencing absent or obsolete source; no duplicate processing output on retry; raw text remains independent of extraction; index rebuild cannot alter durable data; no unnecessary device identifiers, location or input modality. Capture metadata supports future local dashboards without collecting telemetry. Use migrations and test them. Do not assume timestamp/revision fields implement multi-device synchronization.
+Invariants: stable IDs; transactional changes; no valid memory referencing absent or obsolete source; no duplicate processing output on retry; raw text remains independent of extraction; index rebuild cannot alter durable data; no unnecessary device identifiers, location or input modality. Capture metadata supports future local dashboards without collecting telemetry. Use versioned database migrations. Revision checks protect mutations against stale editors.
 
 ## 11. Retrieval and model strategy
 
@@ -401,7 +401,7 @@ Measure cold/warm latency, p50/p95, memory, CPU, energy and thermal state on phy
 
 ## 15. Requirements and acceptance criteria
 
-All requirements below are proposed formalizations of accepted scope unless marked pending. Tests must trace to IDs. Release criteria are not yet signed off.
+All requirements below are proposed formalizations of accepted scope unless marked pending. Verification observations should trace to requirement IDs. Release criteria await end review.
 
 | ID | Requirement | Acceptance criterion |
 |---|---|---|
@@ -449,7 +449,7 @@ Expected: mention consideration, apartment preference and shelter visit, cite al
 
 ## 17. Implementation plan and human gates
 
-The owner authorized simulator-first G1 feasibility and the G2 SwiftUI shell. The owner reviews the results and approves each subsequent slice. Each slice includes design, visual simulator verification and owner review.
+The owner authorized simulator-first feasibility and execution through the MVP. Each slice includes design, visual simulator verification and documented findings. The owner reviews the complete stack before merging.
 
 | Gate | Deliverable | Exit evidence |
 |---|---|---|
@@ -464,7 +464,7 @@ The owner authorized simulator-first G1 feasibility and the G2 SwiftUI shell. Th
 
 ```mermaid
 flowchart LR
- G0[Human baseline approval] --> G1[Feasibility]
+ G0[Approved MVP scope] --> G1[Feasibility]
  G1 --> G2[Native shell]
  G2 --> G3[Capture]
  G3 --> G4[Memory]
@@ -487,9 +487,16 @@ Portability schema and privacy constraints influence G3 onward, not deferred des
 - The shell provides Capture, Memory and Ask destinations with native empty states. The Capture workflow and durable storage begin in G3.
 - The shell built with Xcode 27.2 and launched on the 13-inch M4 iPad Air simulator running iPadOS 27.2. In portrait, tapping Capture, Memory and Ask showed their matching empty states, and hiding and reopening the sidebar preserved the selection. Tapping Memory also worked in landscape. The sidebar labels fit at the maximum Dynamic Type setting in full-screen portrait. VoiceOver, hardware keyboard navigation and compact window sizes remain unverified.
 
+### G3 capture and store decisions, 2026-11-28
+
+- Use the platform SQLite library through one Swift actor per app process. The first schema holds original entries, timestamps, time zone, stable UUIDs and monotonic revisions. The database uses rollback journaling, foreign keys and SQLite secure deletion. Journal storage sits in a backup-excluded Application Support subdirectory with Complete File Protection. Lock behavior and backup exclusion require physical-device evidence.
+- Capture uses an inline draft and a chronological list. Tapping a saved entry opens a sheet for editing or confirmed deletion. Text remains untrimmed. Drafts need a non-whitespace character and are held in memory while the window is open. The store rejects a write if the entry revision changed since the editor opened.
+- This slice introduces the unified entry store and the Capture portions of FR-001, FR-002, FR-007 and FR-008. Search across entries, dependent memory invalidation and historical Ask behavior ship with G4 and G5.
+- Visual verification on the 13-inch M4 iPad Air simulator running iPadOS 27.2 showed disabled Save for a blank draft, two successful saves in newest-first order, and draft clearing after each save. The edit survived relaunch. Cancelling the delete dialog preserved the entry, and confirming deletion removed it through the next relaunch. An initial fresh-launch storage failure was reproduced and corrected by giving SQLite the decoded filesystem path for Application Support. Injected save failures, physical file protection and visual accessibility checks beyond the shell remain unverified.
+
 ## 18. Definition of Done and code review
 
-A slice is done only when applicable acceptance criteria pass, implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, applicable workflows reviewed visually in iPad Simulator, privacy and data integrity preserved, accessibility and HIG reviewed, documentation updated, compiler warnings resolved or explicitly justified, and human review accepted. No undocumented debt, unrelated refactors or speculative features. If a check cannot run, report it as unverified; never claim success. Human may approve documented exceptions, but cannot silently waive non-negotiable privacy/data integrity requirements. Prefer small reviewable diffs. Use formatter/linter and CI only after selecting appropriate tools.
+A slice is ready for end review when the implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, applicable workflows reviewed visually in iPad Simulator, privacy and data integrity preserved, accessibility and HIG considered, documentation updated, and compiler warnings resolved or explained. Record each unmet or unverified acceptance criterion. The owner reviews the complete stack before merge. Keep diffs focused.
 
 ## 19. Architecture decision register
 
@@ -514,6 +521,7 @@ A slice is done only when applicable acceptance criteria pass, implementation is
 | 016 | Accepted | Persist one Ask conversation across launches and use eligible prior turns for follow-ups. Source edits and deletions leave saved questions and answers intact. |
 | 017 | Accepted | Manual unencrypted export with warning. Import restores the full archive and replaces current app data after validation and explicit confirmation. |
 | 018 | Accepted | Users choose any system file picker destination for manual exports, including iCloud Drive and other Files providers when available. |
+| 019 | Implemented, pending end review | Use platform SQLite with actor isolation, versioned schema and native protection, preserving exact accepted text. Keep drafts in memory and apply revision checks to edits and deletions. |
 
 ADR-000 alternatives: feature-first rapid prototyping, accepting generated code merely because it compiles, or introducing a heavyweight architecture upfront. Rejected because they undermine maintainability or simplicity. Consequences: human review, explicit quality gates, smaller scope, deliberate exceptions documented. For all future ADRs record context, decision, alternatives, rationale, consequences, status and superseded records. Do not silently rewrite accepted decisions.
 
@@ -522,16 +530,16 @@ ADR-000 alternatives: feature-first rapid prototyping, accepting generated code 
 | ID | Open item | Resolution / gate |
 |---|---|---|
 | O-01 | Exact OS/SDK, Apple Intelligence availability and model quality | Simulator observations in G1, deployment target in G2, reference-device evidence tracked separately |
-| O-02 | SQLite adapter and FTS support, ranking and context limits | G1/G2, benchmark and dependency review |
-| O-03 | Stale memory cleanup after successful reprocessing and exact source deletion cascade | Owner review before G3/G4 |
+| O-02 | FTS ranking and context limits | G5. Platform SQLite selected in G3, FTS5 confirmed by the G1 simulator probe |
+| O-03 | Stale memory cleanup after successful reprocessing and exact source deletion cascade | G4 implementation, document for end review |
 | O-04 | Foreground pause/cancel, thermal policy, atomic work unit | G1/G4 device experiments |
-| O-05 | Native navigation and detailed UI | Owner review before G2 |
-| O-06 | Archive schema and validation limits | Owner review before schema freeze/G6 |
+| O-05 | Native navigation and detailed UI | G2 shell established, review completed workflows at end |
+| O-06 | Archive schema and validation limits | G6 implementation, document for end review |
 | O-07 | File protection class, backup exclusion, OS keyboard boundary | Verify G1/G6 |
 | O-08 | Model identity availability, extraction schema, prompt and validation | G1/G4 |
-| O-09 | Follow-up context bounds and presentation of historical citations whose source revision is unavailable | Owner review before G5 |
+| O-09 | Follow-up context bounds and presentation of historical citations whose source revision is unavailable | G5 implementation, document for end review |
 | O-10 | Performance and AI quality thresholds | Approve before release when reference-device evidence is available |
-| O-11 | License, CI, formatter, repository layout, App Store compliance | Owner review G2/G7 |
+| O-11 | License, CI, formatter and App Store compliance | G7 release review |
 
 Key risks: limited model context and hallucination; inadequate retrieval of paraphrases; thermal throttling and OS interruption; stale derived data after edits; archive exposure and malformed imports; unavailable model; AI-generated complexity. Mitigate through bounded retrieval, authentic sources, explicit processing, transactional provenance, atomic replacement import, availability states and review gates. If model quality is insufficient, stop and review scope rather than adding cloud inference or unsupported runtimes.
 
@@ -539,9 +547,11 @@ Key risks: limited model context and hallucination; inadequate retrieval of para
 
 Official references to consult during implementation (links are reference pointers, not claims of current verification): [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/), [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/), [Foundation Models](https://developer.apple.com/documentation/foundationmodels), [Apple Intelligence requirements](https://support.apple.com/en-us/121115), [Background Tasks](https://developer.apple.com/documentation/backgroundtasks), [Apple platform security](https://support.apple.com/guide/security/welcome/web), [App Store review guidelines](https://developer.apple.com/app-store/review/guidelines/).
 
-Review protocol: owner reviews this baseline, records corrections in version control, approves blocking decisions, then authorizes a specific gate. Codex reads this document and AGENTS.md before changing code. Requirement changes require a reviewed spec diff and ADR where appropriate. Implementation evidence belongs in pull requests or linked test reports, not unsupported assertions in the specification.
+Review protocol: use this document and AGENTS.md while implementing each slice. Record assumptions, deviations, requirement changes and evidence with the relevant pull request. The owner reviews the complete stack and decides on merge and release.
 
-**Revision history:** 0.5.1 — recorded the G2 native shell, project tooling and visual simulator observations.
+**Revision history:** 0.6.0 — recorded autopilot authorization, end review, and the Capture and durable storage implementation.
+
+0.5.1 — recorded the G2 native shell, project tooling and visual simulator observations.
 
 0.5.0 — set visual iPad Simulator verification as the feature development workflow and removed unit and integration tests from the plan.
 

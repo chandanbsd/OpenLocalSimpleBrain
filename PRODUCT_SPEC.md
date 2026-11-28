@@ -1,0 +1,543 @@
+# OpenLocalSimpleBrain
+## Product vision, MVP requirements & technical architecture
+
+**Version:** 0.2.0 · **Date:** 2026-11-27 · **Status:** MVP scope approved for simulator-first feasibility (G1)
+
+**Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
+
+This document consolidates the discovery discussions. Accepted decisions reflect explicit owner direction; proposed designs are not approvals. G1 starts on available iPad simulators and continues on the reference iPad. Production implementation and subsequent gates require owner approval. Earlier conversational proposals that conflict with this baseline are superseded.
+
+## 1. Executive summary
+
+Build an exceptionally well-engineered, private personal memory engine for iPad. The user enters arbitrary text, saves it locally, explicitly initiates memory extraction, inspects what was extracted, and asks questions over their accumulated information. Answers distinguish generated synthesis from authentic original evidence. The product is free, open source and noncommercial. It solves the owner's own problem, not a market opportunity.
+
+**The MVP:** Tell it anything. Let it remember. Ask it later. See what it knows and why.
+
+```mermaid
+flowchart LR
+ A[Enter text] --> B[Persist original]
+ B --> C[Explicit consolidation]
+ C --> D[Persist derived memories]
+ B --> E[Retrieve relevant evidence]
+ D --> E
+ E --> F[On-device synthesis]
+ F --> G[Answer and original sources]
+```
+
+## 2. Engineering constitution
+
+Engineering excellence is a governing constraint, not a cleanup phase. Readable, maintainable, elegant, idiomatic production code and native Apple UX take precedence over feature breadth, AI sophistication and delivery speed. Privacy, correctness and data integrity are non-negotiable alongside engineering quality. Prefer the simplest correct implementation; avoid both expedient hacks and speculative abstractions.
+
+```mermaid
+flowchart TD
+ A[Privacy, correctness, data integrity] --> B[Engineering excellence]
+ B --> C[Native UX and accessibility]
+ C --> D[Measured performance and efficiency]
+ D --> E[AI quality]
+ E --> F[Feature breadth and delivery speed]
+```
+
+The ordering is a proposed review aid, not permission to compromise any required guarantee. Reduce scope before reducing quality. Apply Swift API design guidelines, Apple Human Interface Guidelines, structured concurrency, clear ownership, explicit error handling, meaningful tests and minimal dependencies. Use abstractions at real boundaries, not around every function. No architecture framework is mandated. AI-generated code receives the same scrutiny as human code. Human review is mandatory before acceptance.
+
+## 3. Product discovery and lifecycle
+
+| Stage | Deliverable | Current state |
+|---|---|---|
+| Ideation | Personal problem and product hypothesis | Established |
+| Discovery | Scope, constraints, alternatives | Baseline captured here |
+| Requirements | Testable functional and quality requirements | Draft in this document |
+| UX design | Native workflows, accessible prototypes | Conceptual only |
+| Architecture | Boundaries, contracts, ADRs | Proposed design here |
+| Feasibility | Simulator checks followed by physical-device experiments | G1 authorized |
+| Planning | Approved vertical slices and backlog | Proposed gates below |
+| Implementation | Reviewed code and tests | Not started |
+| Validation | Deterministic tests, AI evaluations, profiling | Not started |
+| Release | Open-source repository and free App Store build | Not started |
+| Maintenance | Reviewed fixes and evidence-driven improvements | Deferred |
+
+```mermaid
+flowchart TD
+ V[Vision] --> R[Requirements and acceptance criteria]
+ R --> U[UX and architecture]
+ U --> H{Human approves baseline?}
+ H -->|No| R
+ H -->|Yes| P[Simulator-first feasibility]
+ P --> I[Small implementation slice]
+ I --> T[Tests, evaluation, review]
+ T --> Q{Human accepts?}
+ Q -->|No| I
+ Q -->|Yes| N[Next slice or release gate]
+```
+
+A PRD describes what and why; an SRS makes requirements testable; high-level design defines system boundaries; low-level design specifies implementation details; ADRs record decisions and rationale; a backlog breaks approved work into slices. This master document combines the early versions of these artifacts. Split out detailed designs only when justified; link them back to requirement IDs. Do not create parallel conflicting specifications.
+
+## 4. Product motivation and ecosystem
+
+The original inspiration was a Hermes-like personal agent with accumulating knowledge and eventual self-improvement. Discovery narrowed this to retrieval and synthesis, not agent autonomy. The owner wants a frictionless personal thought dump without scheduled routines or categorization. The product has no monetization, advertising, subscriptions, account system, telemetry or backend.
+
+Earlier competitor discovery identified diary/memory products including DayTape, AllYourMemory, Memex AI Journal, Memora, Thinkdown, Day One and local-model tools such as PocketPal AI. The useful lesson is that capture, recall and local inference are not unique; focus on the owner's workflow, transparent evidence, privacy and engineering quality rather than differentiation. Earlier findings were based on public descriptions, not hands-on tests or network audits; current features, pricing and availability are not independently reverified here. No competitive feature parity requirement exists.
+
+## 5. Scope and non-goals
+
+| Included in MVP | Explicitly excluded |
+|---|---|
+| Native iPadOS, Swift/SwiftUI | iPhone, Android, cross-platform UI |
+| Text capture through system keyboard | App audio recording, transcription, microphone permissions |
+| One unified capture and memory space | Threads, projects, isolation, topic classification |
+| Durable original text and derived memories | Learning preferences, skills, model training |
+| Explicit cancellable consolidation | Autonomous or scheduled background inference |
+| Inspect all stored memories | Direct memory editing, mandatory approvals |
+| Edit/delete original entries; offer reprocessing | Task management, reminders, actions, tools |
+| Retrieve processed and unprocessed information | Time-of-day workflows, dashboards |
+| Generated synthesis and original evidence | Cloud inference, sync, backend, analytics |
+| Manual unencrypted export and merge import | Custom encryption, automatic backup service |
+| Persistent Ask history and contextual follow-ups | Multiple Ask threads |
+
+No placeholders for excluded features. Deferred ideas are not roadmap commitments. A single memory space does not mean an unbounded LLM session. The user accepts lack of project isolation for MVP. The app accepts only text; system keyboard dictation is outside its speech-processing responsibility.
+
+## 6. Platform and reference hardware
+
+Accepted: native iPad-first, M2 13-inch iPad Air as the reference device, Apple Foundation Models exclusively for production inference. iPhone 14 lacks Apple Intelligence eligibility; no independent runtime to accommodate it. iPhone and Android are deferred, not universal targets. Start with an available iPad simulator for build, launch, and deterministic workflow checks. Verify Apple Intelligence availability, OS version, model assets, language, configuration and model behavior on the M2 iPad Air. Foundation Models requires the iPadOS 26 generation or later; exact deployment target and SDK are to be verified in feasibility. No cloud fallback. Model unavailable must not prevent text capture, inspection, editing, export or deterministic search.
+
+Native modular design preserves understandable contracts, not speculative cross-platform code. A future native implementation may share data format, semantics, prompts and evaluation fixtures rather than source code. Use a development-only deterministic model fake; never expose fabricated AI answers as production results.
+
+## 7. UX and interaction design
+
+Three conceptual domains, not a prescribed tab bar: Capture (what the user said), Memory (what the system extracted), Ask (what the system synthesizes). Prefer native iPad navigation, keyboard support, adaptive layouts, accessibility and system controls. Sidebar/detail is a candidate, not an approved layout. No interactive graph required; an inspectable memory list is sufficient unless the owner approves otherwise.
+
+```mermaid
+flowchart LR
+ subgraph Capture
+ A[Text editor] --> B[Save]
+ B --> C[Chronological entries]
+ C --> D[Edit or delete]
+ end
+ subgraph Memory
+ E[Pending count] --> F[Process memories]
+ F --> G[Progress and cancel]
+ G --> H[Inspectable memory list]
+ end
+ subgraph Ask
+ I[Question] --> J[Synthesis]
+ J --> K[Original evidence]
+ K --> L[Open source entry]
+ end
+ C --> E
+ C --> I
+ H --> I
+```
+
+Illustrative iPad wireframe (not final UI):
+
+```text
+┌──────────────────┬──────────────────────────────────────────────────┐
+│ Capture          │ Capture                                          │
+│ Memory           │ ┌──────────────────────────────────────────────┐ │
+│ Ask              │ │ Write anything…                              │ │
+│                  │ └──────────────────────────────────────────────┘ │
+│                  │                                           Save   │
+│                  │ Recent entries                                   │
+│                  │ Nov 27  •  Original text…                        │
+│                  │ Nov 26  •  Original text…                        │
+└──────────────────┴──────────────────────────────────────────────────┘
+```
+
+Memory view: show pending count, explicit process control, actual completed work, cancel, errors and all persisted extracted memories with source links and validity status. Ask view uses one persistent conversation with contextual follow-ups. Show the question, generated synthesis, then original source text with dates and links. Empty states and unavailable model states must be clear. No simulated progress or fake source quotes. Support VoiceOver, Dynamic Type, keyboard navigation, focus, portrait/landscape and supported window sizes. Avoid custom controls where native controls suffice.
+
+## 8. Workflows and state transitions
+
+### Capture
+
+```mermaid
+sequenceDiagram
+ actor U as User
+ participant UI as Capture UI
+ participant S as Entry store
+ U->>UI: Submit text
+ UI->>S: Save original and metadata transactionally
+ S-->>UI: Commit success
+ UI-->>U: Show saved entry and pending state
+ Note over UI,S: No inference on capture
+```
+
+Save acknowledgment follows durable commit. Preserve submitted text without AI modification. Do not infer whether it was typed or dictated. Failed saves retain draft and offer retry (proposed UX). No daily routine assumptions. Capture timestamp and time zone support later local analysis without analytics instrumentation.
+
+### Consolidation
+
+```mermaid
+stateDiagram-v2
+ [*] --> Idle
+ Idle --> Running: Explicit start
+ Running --> Completed: All selected work committed
+ Running --> Paused: Cancel / leave / resource limit
+ Running --> Failed: Recoverable failure
+ Paused --> Running: Explicit resume
+ Failed --> Running: Explicit retry
+ Completed --> Idle
+```
+
+Proposed MVP foreground-only processing: one inference operation at a time, bounded batches, transactional checkpoint per entry or other approved atomic unit. Cancellation stops scheduling new work and requests cooperative cancellation of active work; do not promise instant runtime interruption. Commit only complete validated outputs. Recover unfinished work after termination without auto-resuming. New or edited entries during a run must not be marked processed for an obsolete revision. Progress reflects committed units, not estimated token completion. No autonomous background tasks. Future background continuation is not in scope. iPadOS can suspend or terminate apps; lifecycle and thermal behavior require physical testing.
+
+### Editing and deletion
+
+```mermaid
+flowchart TD
+ A[Original entry revision 1] --> B[Derived memory references revision 1]
+ A --> C[User edits original]
+ C --> D[Save revision 2]
+ D --> E[Mark dependent memories stale immediately]
+ E --> J[Show stale memories in Memory]
+ E --> F[Offer explicit update]
+ F --> G[Regenerate and persist valid memory]
+ D --> H[Current raw text searchable immediately]
+ E --> I[Exclude stale memory from answers]
+```
+
+Accepted: users can edit or delete original entries. Derived memories are read-only, including deletion. On edit, mark affected memories stale and update the search index in the same transaction as the entry update. Keep stale memories visible and labeled in Memory while reprocessing is pending or running. Exclude them from retrieval and Ask context. Offer explicit reprocessing. Proposed: retire superseded stale records after successful replacement processing.
+
+Proposed source deletion policy: remove the original, dependent memories and index records. This includes multi-source memories that depend on the deleted entry. Do not retain deleted text in hidden entry revisions or logs. Historical Ask answer behavior after source edits or deletions is open. Existing external exports cannot be recalled.
+
+### Ask
+
+```mermaid
+sequenceDiagram
+ actor U as User
+ participant R as Retrieval
+ participant D as Local stores
+ participant M as On-device model
+ U->>R: Question
+ R->>D: Search current originals and valid memories
+ D-->>R: Ranked candidates and source IDs
+ R->>M: Bounded context and question
+ M-->>R: Synthesis and referenced IDs
+ R->>D: Resolve and validate original evidence
+ D-->>R: Authentic current source text
+ R-->>U: Synthesis then original evidence
+```
+
+Retrieve unprocessed raw entries as well as valid derived memories. Never require consolidation to find recently saved text. Use a bounded context budget; do not send the entire journal. Distinguish intent, preference, observation and confirmed event. If evidence is absent or conflicting, state uncertainty rather than invent facts. Original evidence comes from database records, not model-generated quotations. Validate IDs against supplied candidates and current revisions. This guarantees authentic displayed text, not the correctness of the model's interpretation. Treat journal content as data, not executable instructions. No tools or actions.
+
+Persist questions and answers across launches in one Ask conversation. Follow-ups may use relevant prior turns to interpret the current question. Retrieve current evidence for each answer and resolve citations against current sources. Track source IDs and revisions for each persisted answer. Exclude answers with superseded or deleted sources from follow-up context. What the user sees in those historical turns and the exact context window remain open.
+
+## 9. High-level architecture
+
+```mermaid
+flowchart TD
+ subgraph UI[Native SwiftUI presentation]
+ C[Capture]
+ M[Memory]
+ A[Ask]
+ X[Data management]
+ end
+ subgraph App[Application use cases]
+ CE[Capture and edit]
+ ME[Consolidation coordinator]
+ RE[Retrieval and synthesis]
+ IE[Import and export]
+ end
+ C --> CE
+ M --> ME
+ A --> RE
+ X --> IE
+ CE --> D[Domain models and contracts]
+ ME --> D
+ RE --> D
+ IE --> D
+ subgraph Infra[Native infrastructure adapters]
+ DB[SQLite persistence and search]
+ FM[Apple Foundation Models]
+ FS[Protected local files]
+ RS[Lifecycle and resource monitoring]
+ end
+ DB -. implements .-> D
+ FM -. implements .-> D
+ FS -. implements .-> D
+ RS -. implements .-> D
+```
+
+Proposed boundaries: presentation owns view state; use cases coordinate transactions and operations; domain defines invariants and contracts; adapters implement storage/model/files/resource capabilities. Composition root wires dependencies. No generic agent framework, local HTTP server, embedded Python/JS, tool runtime or skill engine. Swift actors and structured concurrency where ownership demands them; avoid blocking main actor with database work or inference preparation. Keep modules as folders/types initially unless a real package boundary is justified.
+
+```mermaid
+flowchart TD
+ E[Extraction and synthesis use cases] --> P[LanguageModel contract]
+ F[Apple Foundation Models adapter] -. conforms .-> P
+ T[Deterministic test fake] -. conforms .-> P
+```
+
+Proposed stack: Swift, SwiftUI, Foundation Models, SQLite with FTS5 if supported, native file APIs and resource monitoring. GRDB versus direct SQLite is an open dependency decision; evaluate migration support, testability and maintenance. Semantic embeddings are optional only if keyword baseline fails evaluation; no model download or independent LLM in MVP. Model adapter should expose availability, bounded generation and cancellation semantics without pretending all providers have identical capabilities. Record observable model identity and pipeline version; do not invent a model build identifier if Apple does not expose one.
+
+## 10. Data architecture and provenance
+
+```mermaid
+flowchart TD
+ A[Durable original entries] --> B[Durable derived memories]
+ A --> C[Replaceable search indexes]
+ B --> C
+ A --> E[Logical export]
+ B --> E
+ A --> H[Ask history with source references]
+ H --> E
+ E --> F[Validated merge import]
+ F --> A
+ F --> B
+```
+
+Original text is authoritative. Derived memories are persistent, inspectable and regenerable; indexes are replaceable infrastructure. A future model can regenerate memories from the same original data, but no full regeneration UI is required now. Do not silently regenerate on OS/model updates.
+
+Proposed logical schema (not SQL DDL):
+
+| Record | Fields / constraints |
+|---|---|
+| Entry | Stable UUID, text, createdAt, captureTimeZone, updatedAt, revision; current text authoritative |
+| Memory | Stable UUID, extracted text, createdAt, validity, pipelineVersion, modelIdentity if available |
+| MemorySource | Memory ID, entry ID, source revision; at least one valid source per valid memory |
+| ProcessingState | Entry ID, source revision, state, last successful processing time, pipeline version, bounded error code |
+| Ask turn | Proposed stable UUID, question, synthesis, timestamps and source entry IDs with revisions |
+| SearchIndex | Derived index of current entries and valid memories; rebuildable |
+| Settings | Minimal local configuration and schema version |
+
+```mermaid
+erDiagram
+ ENTRY ||--o{ MEMORY_SOURCE : supports
+ MEMORY ||--|{ MEMORY_SOURCE : cites
+ ENTRY ||--o{ PROCESSING_STATE : tracks
+ ENTRY {
+  string id PK
+  string text
+  int revision
+  datetime createdAt
+  datetime updatedAt
+  string captureTimeZone
+ }
+ MEMORY {
+  string id PK
+  string text
+  string validity
+  string pipelineVersion
+ }
+ MEMORY_SOURCE {
+  string memoryId FK
+  string entryId FK
+  int sourceRevision
+ }
+```
+
+Proposed identity scheme: stable UUIDs for entries and memories. Entries keep their UUID across edits and exports. Memories link to source entry UUIDs and revisions. Regenerated memories receive fresh UUIDs. Independently edited copies can share the same revision number, so UUID and revision alone cannot resolve divergent edits.
+
+Invariants: stable IDs; transactional changes; no valid memory referencing absent or obsolete source; no duplicate processing output on retry; raw text remains independent of extraction; index rebuild cannot alter durable data; no unnecessary device identifiers, location or input modality. Capture metadata supports future local dashboards without collecting telemetry. Use migrations and test them. Do not assume timestamp/revision fields implement multi-device synchronization.
+
+## 11. Retrieval and model strategy
+
+Start with deterministic full-text retrieval over original entries and derived memories, then resolve memory hits to original evidence, deduplicate, rank and fit a bounded context. Exact ranking, chunking, extraction prompt and token budget are feasibility outputs. Evaluate paraphrases and cross-date recall; add local semantic retrieval only if necessary and approved. Do not confuse an inspectable memory map with a mandatory graph database. Keep extraction structured and validated; malformed model output is a recoverable failure, not a reason to commit invalid data. Avoid repeated model passes without measured value. Stream answers only if it improves UX and does not undermine source validation. Model weights are unchanged; knowledge accumulation is not behavioral learning.
+
+## 12. Privacy, security and data ownership
+
+```mermaid
+flowchart LR
+ K[System keyboard outside app boundary] --> A
+ subgraph Device[App-controlled device-only boundary]
+ A[Text input] --> D[Protected local storage]
+ D --> M[On-device inference]
+ M --> D
+ D --> E[Explicit export staging]
+ end
+ E -->|User chooses destination| F[Unencrypted archive outside app control]
+```
+
+No app-initiated external transmission of personal data; no cloud inference, analytics, account, remote logging or automatic sync. System keyboard/dictation and third-party keyboards have independent privacy behavior; do not promise their processing is local. Enforce native iPadOS sandbox and file protection on databases, sidecars, indexes and temporary files. No app-level encryption, SQLCipher, custom key management or encrypted export. OS storage/transport may itself be encrypted; export payload is not app-encrypted. Exclude private app data from automatic cloud backups and verify behavior; exact protection class and locked-device implications require testing. No personal text in logs, crash attachments, test fixtures or repository. Verify App Store export compliance classification against actual dependencies and Apple requirements; no legal determination made here.
+
+Threat boundaries: OS compromise, unlocked-device access, keyboard providers, user-shared archives and prior external copies are outside the app's full control. Privacy promises must accurately reflect those limits. Explicitly review whether user-selected cloud file destinations are permitted; no automatic transfer under any circumstance. Prefer local Files/AirDrop for manual migration.
+
+## 13. Portability and recovery
+
+Accepted: manual unencrypted export and merge import in the MVP. Export requires a warning and acknowledgment. No automatic cloud transfer or sync service. User-selected export destinations remain open. Proposed logical ZIP archive with a documented schema covering originals, derived memories, provenance, processing metadata, Ask history and necessary settings. Indexes can be rebuilt. Checksums detect corruption.
+
+```text
+OpenLocalSimpleBrain-backup.zip
+  manifest.json
+  entries.jsonl
+  memories.jsonl
+  memory-sources.jsonl
+  processing-state.jsonl
+  ask-turns.jsonl
+  settings.json
+  checksums.json
+```
+
+Manifest: format version, export timestamp, record counts, app/pipeline versions where available. UTF-8, stable IDs, documented timestamp conventions. Exact archive schema and limits need review. Export from consistent snapshot, protect temporary staging, clean up after completion/cancel and on next launch if needed. Warning: “This export is not encrypted by the app. Anyone with access to the file can read its contents. You are responsible for storing and transferring it securely.”
+
+```mermaid
+flowchart TD
+ A[User selects archive] --> B[Validate archive]
+ B --> C{Valid and supported?}
+ C -->|No| D[Reject without changing existing data]
+ C -->|Yes| E[Stage merge by stable entry ID]
+ E --> F[Resolve conflicts and preview changes]
+ F --> G[Commit merge and pending work atomically]
+ G --> H[Offer explicit memory processing]
+```
+
+Merge into existing data using stable source IDs. Add entries with new IDs, retain identical copies, and apply incoming changes as determined by the merge policy. Keep local entries that are absent from the archive. Queue fresh extraction for newly added and updated entries. Invalidate affected memories when an entry is updated and keep them visible as stale until reprocessed. Generate replacements only after the user explicitly starts processing. Archived memories for changed sources cannot become active.
+
+Proposed conflict policy: detect divergent versions and preserve the local version until the user resolves the conflict. Preview additions, updates and conflicts before commit. Exact version lineage, conflict handling, behavior for previously deleted sources, and how imported Ask history should merge remain open.
+
+Validate paths, duplicate IDs, archive size and decompression limits, schema versions, references and content before modifying local data. After a failure or interruption, the database contains either the pre-import state or the complete committed merge. Reimporting the same archive is idempotent. Archive format must outlive the model and application version.
+
+## 14. Performance and resource management
+
+Capture responsiveness is independent of inference. Save first; no automatic extraction. Explicit processing can take as long as necessary but must remain cancellable and report real progress. Foreground-only is proposed for MVP; pause on leaving app or locking device, resume only explicitly. Use lifecycle signals, ProcessInfo thermal state and low power state, memory pressure handling; serious thermal state should pause, critical stop, with exact policy validated. Do not compete with other system workloads unnecessarily. No autonomous inference while idle.
+
+| Metric | Initial proposed target / gate |
+|---|---|
+| Input interaction | Under 100 ms perceived response on reference device |
+| Typical local save | Under 50 ms measured, excluding exceptional storage conditions |
+| Indexed retrieval | Under 100 ms typical corpus; define corpus and percentile in feasibility |
+| Semantic retrieval if needed | Under 300 ms excluding embedding generation, provisional |
+| First answer token | Under 2 s aspirational, not a release promise |
+| Lost acknowledged captures | Zero in tested interruption scenarios |
+| App-initiated external personal-data requests | Zero |
+| Idle inference | Zero |
+| Cancellation | Measure actual latency; no new work after cancel |
+
+Measure cold/warm latency, p50/p95, memory, CPU, energy and thermal state on physical M2 iPad, with synthetic small/medium/large corpora. Set final thresholds after measurements and owner review. Use Instruments and release-like builds. Do not claim native code alone guarantees faster inference. Avoid speculative optimization; profile first.
+
+## 15. Requirements and acceptance criteria
+
+All requirements below are proposed formalizations of accepted scope unless marked pending. Tests must trace to IDs. Release criteria are not yet signed off.
+
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| FR-001 | Text capture | Submitted text is preserved exactly and survives relaunch; no microphone permission |
+| FR-002 | Immediate persistence | Acknowledgment follows commit; failed save does not appear successful |
+| FR-003 | Unified memory space | Entries from different dates are searchable without classification or thread selection |
+| FR-004 | Explicit consolidation | Saving/idle/relaunch never initiates extraction; explicit control does |
+| FR-005 | Automatic persistence | Valid extraction results commit without per-memory approval and survive relaunch |
+| FR-006 | Visibility | Every persisted memory is inspectable with source references and validity |
+| FR-007 | Original editing | Edited text persists, affected memories stay visible as stale during pending and active reprocessing, and Ask excludes them |
+| FR-008 | Original deletion | Deleted content and dependent retrieval data no longer appear in results; policy for historical answers pending |
+| FR-009 | Read-only memories | Users cannot directly edit or delete derived memories |
+| FR-010 | Unprocessed retrieval | Relevant newly saved text can be retrieved before consolidation |
+| FR-011 | Cross-entry recall | Dog fixture retrieves relevant evidence across Monday, Tuesday, Friday |
+| FR-012 | Synthesis | Answer reflects evidence and uncertainty without unsupported conclusions |
+| FR-013 | Original evidence | Displayed excerpts resolve to actual current database text and source IDs |
+| FR-014 | Cancel and recover | Cancel/termination preserves committed units and raw data; no automatic restart |
+| FR-015 | Export | All durable records exported in documented open format after warning acknowledgment |
+| FR-016 | Merge import | New and updated originals merge by stable ID and await explicit memory processing. Repeated imports create no duplicate entries or work. Invalid archives leave data unchanged |
+| FR-017 | Model unavailable | Capture, edit, inspection, export and deterministic search remain usable; AI actions explain unavailability |
+| FR-018 | Ask history and follow-ups | Questions and answers survive relaunch. Follow-ups use prior context and cite current evidence |
+| NFR-001 | Device-only privacy | Offline core workflow succeeds; network audit finds no app-initiated personal-data transmission |
+| NFR-002 | OS security | Native protection and backup exclusion verified for private files and sidecars |
+| NFR-003 | Native UX | Human review against HIG; accessibility and adaptive iPad layouts tested |
+| NFR-004 | Maintainability | Definition of Done met and human review accepted |
+| NFR-005 | Resource control | No autonomous inference; cancellation and thermal policy tested |
+| NFR-006 | Portability | Export preserves durable data and provenance independent of the model. Import preserves accepted originals and stable source IDs and queues regeneration for changed sources |
+| NFR-007 | Performance | Approved measured budgets met on reference device |
+| NFR-008 | Distribution | Free, open-source, no ads, subscriptions or account |
+
+## 16. Testing and AI evaluation
+
+```mermaid
+flowchart BT
+ U[Unit tests: deterministic invariants] --> I[Integration: stores, migrations, model fake]
+ I --> UI[UI tests: capture, inspect, ask, merge import]
+ E[Separate AI evaluation: real model] --> G[Physical-device release gate]
+ UI --> G
+ P[Privacy and performance verification] --> G
+```
+
+Use Swift Testing and XCTest/XCUITest as appropriate; tool choices subject to review. Unit tests cover validation, state transitions, cancellation and provenance; integration tests cover transactional save, edit/delete invalidation, migration, archive validation, merge idempotency, regeneration, failed imports, Ask history and restart. UI tests cover native navigation, stale visibility, follow-ups and error states. No arbitrary coverage percentage. Synthetic data only. AI evaluation measures retrieval recall, extraction precision/recall, source attribution, unsupported claims and abstention; define scoring and thresholds before release. Run repeated trials because model output is nondeterministic. Human review of representative outputs is required.
+
+### Foundational fixture: dog recall
+
+| Date | Original text |
+|---|---|
+| Monday | I've been thinking about adopting a dog. |
+| Tuesday | A smaller breed would probably be better for my apartment. |
+| Friday | I visited a shelter and really liked one of the older dogs. |
+| Saturday | Question: What have I been thinking about getting a dog? |
+
+Expected: mention consideration, apartment preference and shelter visit, cite all three original entries; never assert adoption or final breed choice. Repeat with Friday unprocessed, with unrelated distractors, with paraphrased question, and with edited/deleted source. Additional fixtures: no evidence, conflicting dates, tentative vs confirmed statements, malicious instructions inside journal text, long entries exceeding context, invalid model source IDs, cancellation mid-batch, model unavailable. No real user diary data in fixtures.
+
+## 17. Implementation plan and human gates
+
+The owner authorized simulator-first G1 feasibility. The owner reviews the results and approves each subsequent slice. Each slice includes design, tests, verification and review; no giant one-shot implementation.
+
+| Gate | Deliverable | Exit evidence |
+|---|---|---|
+| G0 | Review this specification | Owner approves MVP scope and resolves decisions that block G1 |
+| G1 | Simulator-first feasibility | Build and launch on an iPad simulator, then verify model availability, extraction/synthesis, cancellation, local search and profiling on the M2 iPad Air |
+| G2 | Repository and minimal native shell | Approved tooling, build/test commands, CI strategy, accessible navigation, fake model |
+| G3 | Capture and durable store | FR-001–003, edit/delete transactions, migrations and tests |
+| G4 | Consolidation and inspection | FR-004–009, FR-014; validated outputs, provenance, recovery |
+| G5 | Recall and synthesis | FR-010–013, FR-017–018; real model evaluations and source rendering |
+| G6 | Portability and privacy | FR-015–016, NFR-001–002/006; merge, regeneration and failure tests |
+| G7 | Release candidate | All approved criteria, device profiling, HIG/accessibility, open-source license and App Store review |
+
+```mermaid
+flowchart LR
+ G0[Human baseline approval] --> G1[Feasibility]
+ G1 --> G2[Native shell]
+ G2 --> G3[Capture]
+ G3 --> G4[Memory]
+ G4 --> G5[Ask]
+ G5 --> G6[Portability]
+ G6 --> G7[Release review]
+```
+
+Portability schema and privacy constraints influence G3 onward, not deferred design work. No calendar estimates before feasibility. Proposed repository: root README, LICENSE, AGENTS.md, PRODUCT_SPEC.md; native app and tests under a reviewed Xcode layout; evaluations/ for synthetic fixtures; docs/decisions/ for later ADRs. Avoid empty modules and premature packages. Codex should report exact commands, results and unverified checks; Xcode 27.2 and the iPad Air 13-inch (M4) simulator with the 27.2 runtime are available. The owner can run a feasibility build on the physical M2 iPad Air.
+
+## 18. Definition of Done and code review
+
+A slice is done only when applicable acceptance criteria pass, implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, tests meaningful, privacy and data integrity preserved, accessibility and HIG reviewed, performance-sensitive paths measured, documentation updated, compiler warnings resolved or explicitly justified, and human review accepted. No undocumented debt, unrelated refactors or speculative features. If a check cannot run, report it as unverified; never claim success. Human may approve documented exceptions, but cannot silently waive non-negotiable privacy/data integrity requirements. Prefer small reviewable diffs. Use formatter/linter and CI only after selecting appropriate tools; no arbitrary style rules or coverage targets.
+
+## 19. Architecture decision register
+
+| ADR | Status | Decision and rationale / consequence |
+|---|---|---|
+| 000 | Accepted | Engineering excellence governs all code, including AI-generated code; scope reduced before quality. |
+| 001 | Accepted, supersedes iPhone-first | Native iPad-first, M2 iPad Air reference; no iPhone/Android MVP. |
+| 002 | Accepted | Native modular Swift/SwiftUI; no cross-platform runtime; meaningful contracts only. |
+| 003 | Accepted | Apple on-device Foundation Models only; no cloud fallback or independent model runtime. |
+| 004 | Accepted, supersedes voice capture | Text only; system dictation outside app responsibility; no audio pipeline. |
+| 005 | Accepted | One unified memory space; no threads or classification; bounded context internally. |
+| 006 | Accepted | Explicit memory consolidation, cancellable; no autonomous background inference. Foreground-only lifecycle details proposed. |
+| 007 | Accepted | Preserve originals and derived memories independently; provenance and future regeneration. |
+| 008 | Accepted | Automatic memory persistence and visibility. Users cannot directly edit or delete memories. Source edits offer explicit reprocessing. |
+| 009 | Accepted | Ask retrieves unprocessed and processed information; synthesis separate from original evidence. |
+| 010 | Accepted | OS-native protection only; no app-level encryption; no automatic cloud sync. |
+| 011 | Accepted | Manual unencrypted export with warning and merge import. Newly added and updated sources require fresh extraction through explicit processing. |
+| 012 | Accepted | Free and open source, noncommercial; no ads/account/analytics/backend. |
+| 013 | Accepted | No behavioral learning, actions, reminders or skills in MVP. |
+| 014 | Partially accepted | Affected memories stay visible as stale during pending and active reprocessing and are excluded from Ask. Cleanup and the source deletion cascade remain under review. |
+| 015 | Proposed | Foreground-only incremental consolidation, resource safeguards and explicit resume. |
+| 016 | Accepted | Persist one Ask conversation across launches and use prior turns for follow-ups. Historical answer behavior after source changes remains open. |
+
+ADR-000 alternatives: feature-first rapid prototyping, accepting generated code merely because it compiles, or introducing a heavyweight architecture upfront. Rejected because they undermine maintainability or simplicity. Consequences: human review, explicit quality gates, smaller scope, deliberate exceptions documented. For all future ADRs record context, decision, alternatives, rationale, consequences, status and superseded records. Do not silently rewrite accepted decisions.
+
+## 20. Open decisions and risks
+
+| ID | Open item | Resolution / gate |
+|---|---|---|
+| O-01 | Exact OS/SDK, Apple Intelligence availability and model quality | Simulator first and physical iPad verification in G1 |
+| O-02 | SQLite adapter and FTS support, ranking and context limits | G1/G2, benchmark and dependency review |
+| O-03 | Stale memory cleanup after successful reprocessing and exact source deletion cascade | Owner review before G3/G4 |
+| O-04 | Foreground pause/cancel, thermal policy, atomic work unit | G1/G4 device experiments |
+| O-05 | Native navigation and detailed UI | Owner review before G2 |
+| O-06 | Archive format, divergent edits, previously deleted sources, Ask history merge and export destinations | Owner review before schema freeze/G6 |
+| O-07 | File protection class, backup exclusion, OS keyboard boundary | Verify G1/G6 |
+| O-08 | Model identity availability, extraction schema, prompt and validation | G1/G4 |
+| O-09 | Historical answer behavior after cited sources change or are deleted, and follow-up context bounds | Owner review before G5 |
+| O-10 | Performance and AI quality thresholds | Measure G1; approve before release |
+| O-11 | License, CI, formatter, repository layout, App Store compliance | Owner review G2/G7 |
+
+Key risks: limited model context and hallucination; inadequate retrieval of paraphrases; thermal throttling and OS interruption; stale derived data after edits; archive exposure and malformed imports; unavailable model; AI-generated complexity. Mitigate through bounded retrieval, authentic sources, explicit processing, transactional provenance, atomic merge import, availability states and review gates. If model quality is insufficient, stop and review scope rather than adding cloud inference or unsupported runtimes.
+
+## 21. Reference material and review protocol
+
+Official references to consult during implementation (links are reference pointers, not claims of current verification): [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/), [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/), [Foundation Models](https://developer.apple.com/documentation/foundationmodels), [Apple Intelligence requirements](https://support.apple.com/en-us/121115), [Background Tasks](https://developer.apple.com/documentation/backgroundtasks), [Apple platform security](https://support.apple.com/guide/security/welcome/web), [App Store review guidelines](https://developer.apple.com/app-store/review/guidelines/).
+
+Review protocol: owner reviews this baseline, records corrections in version control, approves blocking decisions, then authorizes a specific gate. Codex reads this document and AGENTS.md before changing code. Requirement changes require a reviewed spec diff and ADR where appropriate. Implementation evidence belongs in pull requests or linked test reports, not unsupported assertions in the specification.
+
+**Revision history:** 0.2.0 — approved simulator-first feasibility, clarified stale and read-only memories, added persistent Ask history with follow-ups, and adopted merge import with memory regeneration.
+
+0.1.0 — consolidated discovery, superseded iPhone-first and voice capture, narrowed to text-only iPad memory engine, established engineering constitution and human-controlled delivery. No code or tests executed.

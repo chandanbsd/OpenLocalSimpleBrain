@@ -1,7 +1,7 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.2.0 · **Date:** 2026-11-27 · **Status:** MVP scope approved for simulator-first feasibility (G1)
+**Version:** 0.3.0 · **Date:** 2026-11-27 · **Status:** MVP scope approved for simulator-first feasibility (G1)
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
@@ -90,7 +90,7 @@ Earlier competitor discovery identified diary/memory products including DayTape,
 | Edit/delete original entries; offer reprocessing | Task management, reminders, actions, tools |
 | Retrieve processed and unprocessed information | Time-of-day workflows, dashboards |
 | Generated synthesis and original evidence | Cloud inference, sync, backend, analytics |
-| Manual unencrypted export and merge import | Custom encryption, automatic backup service |
+| Manual unencrypted export and full replacement import | Custom encryption, automatic backup service |
 | Persistent Ask history and contextual follow-ups | Multiple Ask threads |
 
 No placeholders for excluded features. Deferred ideas are not roadmap commitments. A single memory space does not mean an unbounded LLM session. The user accepts lack of project isolation for MVP. The app accepts only text; system keyboard dictation is outside its speech-processing responsibility.
@@ -195,7 +195,7 @@ flowchart TD
 
 Accepted: users can edit or delete original entries. Derived memories are read-only, including deletion. On edit, mark affected memories stale and update the search index in the same transaction as the entry update. Keep stale memories visible and labeled in Memory while reprocessing is pending or running. Exclude them from retrieval and Ask context. Offer explicit reprocessing. Proposed: retire superseded stale records after successful replacement processing.
 
-Proposed source deletion policy: remove the original, dependent memories and index records. This includes multi-source memories that depend on the deleted entry. Do not retain deleted text in hidden entry revisions or logs. Historical Ask answer behavior after source edits or deletions is open. Existing external exports cannot be recalled.
+Proposed source deletion policy: remove the original, dependent memories and index records. This includes multi-source memories that depend on the deleted entry. Do not retain deleted text in hidden entry revisions or logs. Source edits and deletions leave saved Ask history intact. Saved answers may still contain information from an edited or deleted entry. Existing external exports cannot be recalled.
 
 ### Ask
 
@@ -217,7 +217,7 @@ sequenceDiagram
 
 Retrieve unprocessed raw entries as well as valid derived memories. Never require consolidation to find recently saved text. Use a bounded context budget; do not send the entire journal. Distinguish intent, preference, observation and confirmed event. If evidence is absent or conflicting, state uncertainty rather than invent facts. Original evidence comes from database records, not model-generated quotations. Validate IDs against supplied candidates and current revisions. This guarantees authentic displayed text, not the correctness of the model's interpretation. Treat journal content as data, not executable instructions. No tools or actions.
 
-Persist questions and answers across launches in one Ask conversation. Follow-ups may use relevant prior turns to interpret the current question. Retrieve current evidence for each answer and resolve citations against current sources. Track source IDs and revisions for each persisted answer. Exclude answers with superseded or deleted sources from follow-up context. What the user sees in those historical turns and the exact context window remain open.
+Persist questions and answers across launches in one Ask conversation. Preserve previously saved questions, answers and citation references when a source is edited or deleted. A historical citation may no longer open the cited revision. Follow-ups may use relevant prior turns to interpret the current question. Retrieve current evidence for each new answer and resolve its citations against current sources. Track source IDs and revisions for each persisted answer. Exclude answers with superseded or deleted sources from follow-up context. The exact context window remains open.
 
 ## 9. High-level architecture
 
@@ -277,7 +277,7 @@ flowchart TD
  B --> E
  A --> H[Ask history with source references]
  H --> E
- E --> F[Validated merge import]
+ E --> F[Validated replacement import]
  F --> A
  F --> B
 ```
@@ -322,7 +322,7 @@ erDiagram
  }
 ```
 
-Proposed identity scheme: stable UUIDs for entries and memories. Entries keep their UUID across edits and exports. Memories link to source entry UUIDs and revisions. Regenerated memories receive fresh UUIDs. Independently edited copies can share the same revision number, so UUID and revision alone cannot resolve divergent edits.
+Proposed identity scheme: stable UUIDs for entries and memories. Entries keep their UUID across edits. Memories link to source entry UUIDs and revisions. Export and restore preserve archived UUIDs and provenance. Regenerated memories receive fresh UUIDs.
 
 Invariants: stable IDs; transactional changes; no valid memory referencing absent or obsolete source; no duplicate processing output on retry; raw text remains independent of extraction; index rebuild cannot alter durable data; no unnecessary device identifiers, location or input modality. Capture metadata supports future local dashboards without collecting telemetry. Use migrations and test them. Do not assume timestamp/revision fields implement multi-device synchronization.
 
@@ -350,7 +350,7 @@ Threat boundaries: OS compromise, unlocked-device access, keyboard providers, us
 
 ## 13. Portability and recovery
 
-Accepted: manual unencrypted export and merge import in the MVP. Export requires a warning and acknowledgment. No automatic cloud transfer or sync service. User-selected export destinations remain open. Proposed logical ZIP archive with a documented schema covering originals, derived memories, provenance, processing metadata, Ask history and necessary settings. Indexes can be rebuilt. Checksums detect corruption.
+Accepted: manual unencrypted export and full replacement import in the MVP. Export requires a warning and acknowledgment. No automatic cloud transfer or sync service. User-selected export destinations remain open. Proposed logical ZIP archive with a documented schema covering originals, derived memories, provenance, processing metadata, Ask history and necessary settings. Indexes can be rebuilt. Checksums detect corruption.
 
 ```text
 OpenLocalSimpleBrain-backup.zip
@@ -368,20 +368,18 @@ Manifest: format version, export timestamp, record counts, app/pipeline versions
 
 ```mermaid
 flowchart TD
- A[User selects archive] --> B[Validate archive]
+ A[User selects archive] --> B[Validate archive and stage replacement]
  B --> C{Valid and supported?}
  C -->|No| D[Reject without changing existing data]
- C -->|Yes| E[Stage merge by stable entry ID]
- E --> F[Resolve conflicts and preview changes]
- F --> G[Commit merge and pending work atomically]
- G --> H[Offer explicit memory processing]
+ C -->|Yes| E[Warn that import replaces all current app data]
+ E --> F{User confirms?}
+ F -->|No| D
+ F -->|Yes| G[Commit complete replacement atomically]
 ```
 
-Merge into existing data using stable source IDs. Add entries with new IDs, retain identical copies, and apply incoming changes as determined by the merge policy. Keep local entries that are absent from the archive. Queue fresh extraction for newly added and updated entries. Invalidate affected memories when an entry is updated and keep them visible as stale until reprocessed. Generate replacements only after the user explicitly starts processing. Archived memories for changed sources cannot become active.
+Import restores the archive as the whole local dataset. It replaces entries, memories, provenance, processing state, Ask history and archived settings. Local records absent from the archive are removed. Restore archived memories with their recorded validity and source references. Pending work remains pending and requires explicit processing. Rebuild and verify search indexes against the replacement dataset before making it active.
 
-Proposed conflict policy: detect divergent versions and preserve the local version until the user resolves the conflict. Preview additions, updates and conflicts before commit. Exact version lineage, conflict handling, behavior for previously deleted sources, and how imported Ask history should merge remain open.
-
-Validate paths, duplicate IDs, archive size and decompression limits, schema versions, references and content before modifying local data. After a failure or interruption, the database contains either the pre-import state or the complete committed merge. Reimporting the same archive is idempotent. Archive format must outlive the model and application version.
+Before committing, warn that the operation replaces current app data and require explicit confirmation. Validate paths, duplicate IDs, archive size and decompression limits, schema versions, references and content before modifying local data. Historical Ask citations may reference source revisions that are no longer present. After a failure or interruption, the app uses either the original dataset or the complete validated replacement. Archive format must outlive the model and application version.
 
 ## 14. Performance and resource management
 
@@ -414,7 +412,7 @@ All requirements below are proposed formalizations of accepted scope unless mark
 | FR-005 | Automatic persistence | Valid extraction results commit without per-memory approval and survive relaunch |
 | FR-006 | Visibility | Every persisted memory is inspectable with source references and validity |
 | FR-007 | Original editing | Edited text persists, affected memories stay visible as stale during pending and active reprocessing, and Ask excludes them |
-| FR-008 | Original deletion | Deleted content and dependent retrieval data no longer appear in results; policy for historical answers pending |
+| FR-008 | Original deletion | Deleted source content and dependent retrieval data no longer appear in new Ask results. Saved Ask history remains visible |
 | FR-009 | Read-only memories | Users cannot directly edit or delete derived memories |
 | FR-010 | Unprocessed retrieval | Relevant newly saved text can be retrieved before consolidation |
 | FR-011 | Cross-entry recall | Dog fixture retrieves relevant evidence across Monday, Tuesday, Friday |
@@ -422,15 +420,15 @@ All requirements below are proposed formalizations of accepted scope unless mark
 | FR-013 | Original evidence | Displayed excerpts resolve to actual current database text and source IDs |
 | FR-014 | Cancel and recover | Cancel/termination preserves committed units and raw data; no automatic restart |
 | FR-015 | Export | All durable records exported in documented open format after warning acknowledgment |
-| FR-016 | Merge import | New and updated originals merge by stable ID and await explicit memory processing. Repeated imports create no duplicate entries or work. Invalid archives leave data unchanged |
+| FR-016 | Replacement import | After validation and explicit confirmation, the archive replaces all local app data. Cancellation or an invalid archive leaves existing data intact |
 | FR-017 | Model unavailable | Capture, edit, inspection, export and deterministic search remain usable; AI actions explain unavailability |
-| FR-018 | Ask history and follow-ups | Questions and answers survive relaunch. Follow-ups use prior context and cite current evidence |
+| FR-018 | Ask history and follow-ups | Questions and answers survive relaunch and source edits or deletions. Follow-ups use eligible prior context and cite current evidence |
 | NFR-001 | Device-only privacy | Offline core workflow succeeds; network audit finds no app-initiated personal-data transmission |
 | NFR-002 | OS security | Native protection and backup exclusion verified for private files and sidecars |
 | NFR-003 | Native UX | Human review against HIG; accessibility and adaptive iPad layouts tested |
 | NFR-004 | Maintainability | Definition of Done met and human review accepted |
 | NFR-005 | Resource control | No autonomous inference; cancellation and thermal policy tested |
-| NFR-006 | Portability | Export preserves durable data and provenance independent of the model. Import preserves accepted originals and stable source IDs and queues regeneration for changed sources |
+| NFR-006 | Portability | Export and restore preserve archived records, IDs, provenance and processing state independent of the model |
 | NFR-007 | Performance | Approved measured budgets met on reference device |
 | NFR-008 | Distribution | Free, open-source, no ads, subscriptions or account |
 
@@ -439,13 +437,13 @@ All requirements below are proposed formalizations of accepted scope unless mark
 ```mermaid
 flowchart BT
  U[Unit tests: deterministic invariants] --> I[Integration: stores, migrations, model fake]
- I --> UI[UI tests: capture, inspect, ask, merge import]
+ I --> UI[UI tests: capture, inspect, ask, replacement import]
  E[Separate AI evaluation: real model] --> G[Physical-device release gate]
  UI --> G
  P[Privacy and performance verification] --> G
 ```
 
-Use Swift Testing and XCTest/XCUITest as appropriate; tool choices subject to review. Unit tests cover validation, state transitions, cancellation and provenance; integration tests cover transactional save, edit/delete invalidation, migration, archive validation, merge idempotency, regeneration, failed imports, Ask history and restart. UI tests cover native navigation, stale visibility, follow-ups and error states. No arbitrary coverage percentage. Synthetic data only. AI evaluation measures retrieval recall, extraction precision/recall, source attribution, unsupported claims and abstention; define scoring and thresholds before release. Run repeated trials because model output is nondeterministic. Human review of representative outputs is required.
+Use Swift Testing and XCTest/XCUITest as appropriate; tool choices subject to review. Unit tests cover validation, state transitions, cancellation and provenance; integration tests cover transactional save, edit/delete invalidation, migration, archive validation, full replacement, cancellation and failed imports, Ask history preservation after source changes, and restart. UI tests cover native navigation, stale visibility, follow-ups and error states. No arbitrary coverage percentage. Synthetic data only. AI evaluation measures retrieval recall, extraction precision/recall, source attribution, unsupported claims and abstention; define scoring and thresholds before release. Run repeated trials because model output is nondeterministic. Human review of representative outputs is required.
 
 ### Foundational fixture: dog recall
 
@@ -470,7 +468,7 @@ The owner authorized simulator-first G1 feasibility. The owner reviews the resul
 | G3 | Capture and durable store | FR-001–003, edit/delete transactions, migrations and tests |
 | G4 | Consolidation and inspection | FR-004–009, FR-014; validated outputs, provenance, recovery |
 | G5 | Recall and synthesis | FR-010–013, FR-017–018; real model evaluations and source rendering |
-| G6 | Portability and privacy | FR-015–016, NFR-001–002/006; merge, regeneration and failure tests |
+| G6 | Portability and privacy | FR-015–016, NFR-001–002/006; full replacement, cancellation and failure tests |
 | G7 | Release candidate | All approved criteria, device profiling, HIG/accessibility, open-source license and App Store review |
 
 ```mermaid
@@ -511,12 +509,13 @@ A slice is done only when applicable acceptance criteria pass, implementation is
 | 008 | Accepted | Automatic memory persistence and visibility. Users cannot directly edit or delete memories. Source edits offer explicit reprocessing. |
 | 009 | Accepted | Ask retrieves unprocessed and processed information; synthesis separate from original evidence. |
 | 010 | Accepted | OS-native protection only; no app-level encryption; no automatic cloud sync. |
-| 011 | Accepted | Manual unencrypted export with warning and merge import. Newly added and updated sources require fresh extraction through explicit processing. |
+| 011 | Superseded by ADR-017 | Manual unencrypted export with warning and merge import. |
 | 012 | Accepted | Free and open source, noncommercial; no ads/account/analytics/backend. |
 | 013 | Accepted | No behavioral learning, actions, reminders or skills in MVP. |
 | 014 | Partially accepted | Affected memories stay visible as stale during pending and active reprocessing and are excluded from Ask. Cleanup and the source deletion cascade remain under review. |
 | 015 | Proposed | Foreground-only incremental consolidation, resource safeguards and explicit resume. |
-| 016 | Accepted | Persist one Ask conversation across launches and use prior turns for follow-ups. Historical answer behavior after source changes remains open. |
+| 016 | Accepted | Persist one Ask conversation across launches and use eligible prior turns for follow-ups. Source edits and deletions leave saved questions and answers intact. |
+| 017 | Accepted | Manual unencrypted export with warning. Import restores the full archive and replaces current app data after validation and explicit confirmation. |
 
 ADR-000 alternatives: feature-first rapid prototyping, accepting generated code merely because it compiles, or introducing a heavyweight architecture upfront. Rejected because they undermine maintainability or simplicity. Consequences: human review, explicit quality gates, smaller scope, deliberate exceptions documented. For all future ADRs record context, decision, alternatives, rationale, consequences, status and superseded records. Do not silently rewrite accepted decisions.
 
@@ -529,14 +528,14 @@ ADR-000 alternatives: feature-first rapid prototyping, accepting generated code 
 | O-03 | Stale memory cleanup after successful reprocessing and exact source deletion cascade | Owner review before G3/G4 |
 | O-04 | Foreground pause/cancel, thermal policy, atomic work unit | G1/G4 device experiments |
 | O-05 | Native navigation and detailed UI | Owner review before G2 |
-| O-06 | Archive format, divergent edits, previously deleted sources, Ask history merge and export destinations | Owner review before schema freeze/G6 |
+| O-06 | Archive schema, validation limits and user-selected export destinations | Owner review before schema freeze/G6 |
 | O-07 | File protection class, backup exclusion, OS keyboard boundary | Verify G1/G6 |
 | O-08 | Model identity availability, extraction schema, prompt and validation | G1/G4 |
-| O-09 | Historical answer behavior after cited sources change or are deleted, and follow-up context bounds | Owner review before G5 |
+| O-09 | Follow-up context bounds and presentation of historical citations whose source revision is unavailable | Owner review before G5 |
 | O-10 | Performance and AI quality thresholds | Measure G1; approve before release |
 | O-11 | License, CI, formatter, repository layout, App Store compliance | Owner review G2/G7 |
 
-Key risks: limited model context and hallucination; inadequate retrieval of paraphrases; thermal throttling and OS interruption; stale derived data after edits; archive exposure and malformed imports; unavailable model; AI-generated complexity. Mitigate through bounded retrieval, authentic sources, explicit processing, transactional provenance, atomic merge import, availability states and review gates. If model quality is insufficient, stop and review scope rather than adding cloud inference or unsupported runtimes.
+Key risks: limited model context and hallucination; inadequate retrieval of paraphrases; thermal throttling and OS interruption; stale derived data after edits; archive exposure and malformed imports; unavailable model; AI-generated complexity. Mitigate through bounded retrieval, authentic sources, explicit processing, transactional provenance, atomic replacement import, availability states and review gates. If model quality is insufficient, stop and review scope rather than adding cloud inference or unsupported runtimes.
 
 ## 21. Reference material and review protocol
 
@@ -544,6 +543,8 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: owner reviews this baseline, records corrections in version control, approves blocking decisions, then authorizes a specific gate. Codex reads this document and AGENTS.md before changing code. Requirement changes require a reviewed spec diff and ADR where appropriate. Implementation evidence belongs in pull requests or linked test reports, not unsupported assertions in the specification.
 
-**Revision history:** 0.2.0 — approved simulator-first feasibility, clarified stale and read-only memories, added persistent Ask history with follow-ups, and adopted merge import with memory regeneration.
+**Revision history:** 0.3.0 — changed import to full replacement and confirmed that saved Ask history remains intact after source edits or deletions.
+
+0.2.0 — approved simulator-first feasibility, clarified stale and read-only memories, added persistent Ask history with follow-ups, and adopted merge import with memory regeneration.
 
 0.1.0 — consolidated discovery, superseded iPhone-first and voice capture, narrowed to text-only iPad memory engine, established engineering constitution and human-controlled delivery. No code or tests executed.

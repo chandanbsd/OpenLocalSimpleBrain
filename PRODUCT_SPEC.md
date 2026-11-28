@@ -1,7 +1,7 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.9.0 · **Date:** 2026-11-28 · **Status:** MVP implementation authorized in autopilot, end review pending
+**Version:** 0.9.1 · **Date:** 2026-11-28 · **Status:** MVP stack prepared for owner review
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
@@ -50,9 +50,9 @@ The ordering is a proposed review aid, not permission to compromise any required
 | Architecture | Boundaries, contracts, ADRs | Proposed design here |
 | Feasibility | Simulator launch and platform probes | Initial results recorded under G1 |
 | Planning | Approved vertical slices and backlog | Proposed gates below |
-| Implementation | Stacked feature pull requests | G6 archive portability |
+| Implementation | Stacked feature pull requests | G2–G7 delivered for end review |
 | Validation | Visual iPad Simulator verification | Slice observations recorded in §17 |
-| Release | Open-source repository and free App Store build | Not started |
+| Release | Open-source repository and free App Store build | Pending owner review and device evidence |
 | Maintenance | Reviewed fixes and evidence-driven improvements | Deferred |
 
 ```mermaid
@@ -466,7 +466,7 @@ The owner authorized simulator-first feasibility and execution through the MVP. 
 | G4 | Consolidation and inspection | FR-004–009, FR-014; validated outputs, provenance, recovery |
 | G5 | Recall and synthesis | FR-010–013, FR-017–018; real model evaluations and source rendering |
 | G6 | Portability and privacy | FR-015–016, NFR-001–002/006; visually verified replacement, cancellation and error flows |
-| G7 | Release candidate | All approved criteria, device profiling, HIG/accessibility, open-source license and App Store review |
+| G7 | Release review preparation | Reviewable repository, Release simulator smoke check, privacy manifest and recorded device and distribution gaps |
 
 ```mermaid
 flowchart LR
@@ -524,6 +524,13 @@ Portability schema and privacy constraints influence G3 onward, not deferred des
 - In the synthetic iPad Air simulator walkthrough, the warning preceded the native Files picker and an archive saved to On My iPad. Cancelling replacement preserved a post-export entry. Confirming replacement removed that entry through relaunch and restored the archived original, the stale memory and pending count, and three Ask turns with both current and unavailable citations.
 - Selecting a synthetic copy with a corrupted checksum showed a validation error before replacement confirmation. The restored journal remained visible and unchanged.
 
+### G7 review and distribution decisions, 2026-11-28
+
+- Include the MIT license for owner review. The project remains free and noncommercial in its own operation, and MIT permits downstream commercial use. The repository remains private through review.
+- The app bundles a privacy manifest declaring no tracking, collected data or direct use of required-reason APIs. This reflects the current source and system-framework choices. Validate the final privacy report and store disclosures against the actual signed distribution build.
+- The Release build bundled the privacy manifest and launched on the 13-inch M4 iPad Air simulator running iPadOS 27.2. The Debug synthetic-model argument left the Release build in its default journal with no synthetic model indicator. Keyword search opened the dated original. The local archive preview showed the expected counts and cancelling kept the default journal intact. Xcode skipped App Intents metadata because the app has no App Intents dependency.
+- Open release checks include successful Apple model extraction and synthesis on the M2 iPad Air, grouping and quality on real-model recall fixtures, reference-device performance and thermal behavior, end-to-end offline and network behavior, native file protection and backup behavior, VoiceOver and keyboard navigation, compact windows, production app icon, signing and App Store setup. The simulator cannot establish production model behavior or physical protections. Repository CI and dedicated formatter selection are deferred.
+
 ## 18. Definition of Done and code review
 
 A slice is ready for end review when the implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, applicable workflows reviewed visually in iPad Simulator, privacy and data integrity preserved, accessibility and HIG considered, documentation updated, and compiler warnings resolved or explained. Record each unmet or unverified acceptance criterion. The owner reviews the complete stack before merge. Keep diffs focused.
@@ -555,6 +562,7 @@ A slice is ready for end review when the implementation is readable and idiomati
 | 020 | Implemented, pending end review | Use single-source memory records, revision-derived validity, and a transactional per-entry checkpoint. A successful replacement retires stale records. Foreground queues stop on cancellation, inactivity or high thermal state. |
 | 021 | Implemented, pending end review | Use FTS5 and bounded local context for Ask. Persist completed turns and source revisions. Resolve original evidence from the database and leave historical text intact across source changes. |
 | 022 | Implemented, pending end review | Use a versioned, uncompressed JSON archive capped at 64 MiB and checked with SHA-256. The system picker provides destinations, and import replaces the complete dataset atomically after validation and confirmation. |
+| 023 | Implemented, pending end review | Propose MIT for source distribution and bundle the app’s privacy manifest. Keep actual distribution and platform validation pending end review. |
 
 ADR-000 alternatives: feature-first rapid prototyping, accepting generated code merely because it compiles, or introducing a heavyweight architecture upfront. Rejected because they undermine maintainability or simplicity. Consequences: human review, explicit quality gates, smaller scope, deliberate exceptions documented. For all future ADRs record context, decision, alternatives, rationale, consequences, status and superseded records. Do not silently rewrite accepted decisions.
 
@@ -572,7 +580,7 @@ ADR-000 alternatives: feature-first rapid prototyping, accepting generated code 
 | O-08 | Model identity availability, extraction schema, prompt and validation | G1/G4 |
 | O-09 | Follow-up context bounds and unavailable historical citations | G5 behavior recorded in ADR-021 |
 | O-10 | Performance and AI quality thresholds | Approve before release when reference-device evidence is available |
-| O-11 | License, CI, formatter and App Store compliance | G7 release review |
+| O-11 | License, CI, formatter and App Store compliance | MIT proposed in ADR-023. CI, formatter and distribution verification remain open |
 
 Key risks: limited model context and hallucination; inadequate retrieval of paraphrases; thermal throttling and OS interruption; stale derived data after edits; archive exposure and malformed imports; unavailable model; AI-generated complexity. Mitigate through bounded retrieval, authentic sources, explicit processing, transactional provenance, atomic replacement import, availability states and review gates. If model quality is insufficient, stop and review scope rather than adding cloud inference or unsupported runtimes.
 
@@ -582,7 +590,9 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: use this document and AGENTS.md while implementing each slice. Record assumptions, deviations, requirement changes and evidence with the relevant pull request. The owner reviews the complete stack and decides on merge and release.
 
-**Revision history:** 0.9.0 — recorded full archive replacement, the JSON portability format, and privacy verification limits.
+**Revision history:** 0.9.1 — recorded release review preparation, distribution assumptions and remaining physical-device evidence.
+
+0.9.0 — recorded full archive replacement, the JSON portability format, and privacy verification limits.
 
 0.8.0 — recorded local keyword search, Ask synthesis and historical source handling.
 

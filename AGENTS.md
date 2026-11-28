@@ -51,3 +51,5 @@ xcrun simctl launch --terminate-running-process "$simulator_id" org.openlocalsim
 Use Device Hub for visual review. Consult the open decisions and gate sequence in `PRODUCT_SPEC.md`.
 
 For a synthetic model walkthrough in the Debug simulator build, append `-UseSyntheticJournalModel` to the launch command. This opens an isolated journal and labels the synthetic model in the UI. Use only synthetic text in both simulator modes, and report production Foundation Models behavior separately.
+
+For a Release simulator walkthrough, use `-configuration Release` and install the app from `DerivedData/Build/Products/Release-iphonesimulator`. Report simulator observations separately from physical-device and distribution evidence. The MIT license and privacy manifest are in the stack for owner review.

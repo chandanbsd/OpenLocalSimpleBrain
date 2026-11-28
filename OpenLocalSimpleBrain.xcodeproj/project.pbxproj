@@ -19,6 +19,7 @@
 		000000000000000000000024 /* JournalArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000021 /* JournalArchive.swift */; };
 		000000000000000000000025 /* ArchiveStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000022 /* ArchiveStore.swift */; };
 		000000000000000000000026 /* ArchiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000023 /* ArchiveView.swift */; };
+		000000000000000000000028 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000027 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +37,7 @@
 		000000000000000000000021 /* JournalArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalArchive.swift; sourceTree = "<group>"; };
 		000000000000000000000022 /* ArchiveStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveStore.swift; sourceTree = "<group>"; };
 		000000000000000000000023 /* ArchiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveView.swift; sourceTree = "<group>"; };
+		000000000000000000000027 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -52,6 +54,7 @@
 			children = (
 				000000000000000000000002 /* OpenLocalSimpleBrainApp.swift */,
 				000000000000000000000010 /* App.xcconfig */,
+				000000000000000000000027 /* PrivacyInfo.xcprivacy */,
 				000000000000000000000023 /* ArchiveView.swift */,
 				000000000000000000000022 /* ArchiveStore.swift */,
 				000000000000000000000021 /* JournalArchive.swift */,
@@ -83,6 +86,7 @@
 			buildConfigurationList = 00000000000000000000000A /* Build configuration list for PBXNativeTarget "OpenLocalSimpleBrain" */;
 			buildPhases = (
 				000000000000000000000008 /* Sources */,
+				000000000000000000000029 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -115,6 +119,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		000000000000000000000029 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000028 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		000000000000000000000008 /* Sources */ = {

@@ -486,6 +486,12 @@ flowchart LR
 
 Portability schema and privacy constraints influence G3 onward, not deferred design work. No calendar estimates before feasibility. Proposed repository: root README, LICENSE, AGENTS.md, PRODUCT_SPEC.md; native app and tests under a reviewed Xcode layout; evaluations/ for synthetic fixtures; docs/decisions/ for later ADRs. Avoid empty modules and premature packages. Codex should report exact commands, results and unverified checks; Xcode 27.2 and the iPad Air 13-inch (M4) simulator with the 27.2 runtime are available. The owner can run a feasibility build on the physical M2 iPad Air.
 
+### G1 simulator observations, 2026-11-27
+
+- Compiled an iPad-only SwiftUI probe with `xcrun --sdk iphonesimulator swiftc`, targeting iPadOS 26.0, and installed and launched it with `xcrun simctl` on the 13-inch M4 iPad Air simulator running iPadOS 27.2. The product deployment target remains open.
+- The system SQLite library created an in-memory FTS5 index and returned the one expected result for a keyword search over two synthetic entries.
+- `SystemLanguageModel.default.availability` reported `available`. Structured generation on the synthetic dog-recall fixture failed with `FoundationModels.LanguageModelError` and underlying `com.apple.SensitiveContentAnalysisML` error 15. The probe produced no synthesis. G1 remains open for inference, cancellation and profiling on the physical M2 iPad Air.
+
 ## 18. Definition of Done and code review
 
 A slice is done only when applicable acceptance criteria pass, implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, tests meaningful, privacy and data integrity preserved, accessibility and HIG reviewed, performance-sensitive paths measured, documentation updated, compiler warnings resolved or explicitly justified, and human review accepted. No undocumented debt, unrelated refactors or speculative features. If a check cannot run, report it as unverified; never claim success. Human may approve documented exceptions, but cannot silently waive non-negotiable privacy/data integrity requirements. Prefer small reviewable diffs. Use formatter/linter and CI only after selecting appropriate tools; no arbitrary style rules or coverage targets.

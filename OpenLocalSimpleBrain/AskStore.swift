@@ -62,12 +62,16 @@ extension JournalStore {
     }
 
     func source(for citation: AskCitation) throws -> JournalEntry? {
+        try source(id: citation.entryID, revision: citation.revision)
+    }
+
+    func source(id: UUID, revision: Int64) throws -> JournalEntry? {
         let statement = try database().prepare("""
             SELECT id, body, created_at, capture_time_zone, updated_at, revision
             FROM entries WHERE id = ? AND revision = ?
             """)
-        try statement.bind(citation.entryID.uuidString, at: 1)
-        try statement.bind(citation.revision, at: 2)
+        try statement.bind(id.uuidString, at: 1)
+        try statement.bind(revision, at: 2)
         guard try statement.next() else { return nil }
         return try Self.readEntry(statement)
     }
@@ -142,7 +146,7 @@ extension JournalStore {
         return entries
     }
 
-    static func searchTerms(in phrases: [String]) -> [String] {
+    static func searchTerms(in phrases: [String], limit: Int = 16) -> [String] {
         let common: Set<String> = [
             "about", "and", "are", "been", "can", "did", "does", "for", "from", "had", "has",
             "have", "how", "into", "its", "may", "might", "my", "not", "one", "our", "should",
@@ -157,7 +161,7 @@ extension JournalStore {
                 guard term.count >= 2, term.utf8.count <= 80, !common.contains(term),
                       seen.insert(term).inserted else { continue }
                 result.append(term)
-                if result.count == 16 { return result }
+                if result.count == limit { return result }
             }
         }
         return result

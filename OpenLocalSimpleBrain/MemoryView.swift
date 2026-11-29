@@ -144,9 +144,11 @@ final class MemoryProcessor {
 }
 
 struct MemoryView: View {
+    let store: JournalStore
     let processor: MemoryProcessor
     let isAsking: Bool
     @State private var selected: MemoryRecord?
+    @State private var showingWordCloud = false
 
     var body: some View {
         List {
@@ -191,6 +193,10 @@ struct MemoryView: View {
                 }
             }
 
+            Section {
+                Button("Word Cloud", systemImage: "textformat") { showingWordCloud = true }
+            }
+
             Section("Extracted memories") {
                 if processor.loadFailed {
                     Text("Can’t open memories.")
@@ -220,6 +226,7 @@ struct MemoryView: View {
         }
         .navigationTitle("Memory")
         .task { await processor.refresh() }
+        .sheet(isPresented: $showingWordCloud) { WordCloudView(store: store) }
         .sheet(item: $selected) { record in
             MemorySourceView(record: record)
         }

@@ -289,7 +289,7 @@ struct AskView: View {
         }
         .navigationTitle("Ask")
         .task { await session.refresh() }
-        .sheet(item: $selectedSource) { AskSourceView(entry: $0) }
+        .sheet(item: $selectedSource) { OriginalEntryView(entry: $0) }
         .alert("Source Entry", isPresented: Binding(
             get: { sourceMessage != nil },
             set: { if !$0 { sourceMessage = nil } }
@@ -362,7 +362,7 @@ private struct AskEvidenceRow: View {
     }
 }
 
-private struct AskSourceView: View {
+struct OriginalEntryView: View {
     @Environment(\.dismiss) private var dismiss
     let entry: JournalEntry
 

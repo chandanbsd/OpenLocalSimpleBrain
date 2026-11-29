@@ -80,7 +80,7 @@ private struct MemoryWorkspace: View {
                 selection = .memory
             }
         case .memory:
-            MemoryView(processor: memoryProcessor, isAsking: askSession.isWorking)
+            MemoryView(store: store, processor: memoryProcessor, isAsking: askSession.isWorking)
         case .ask:
             AskView(session: askSession, isProcessingMemories: memoryProcessor.isRunning)
         case .data:

@@ -3,7 +3,7 @@
 An iPad app for saving original text, extracting memories when you ask it to, and revisiting what you wrote. Your journal and Ask history live in the app’s local store.
 
 - **Capture** saves original text and lets you edit or delete it.
-- **Memory** processes pending entries on request and shows each memory with its source.
+- **Memory** processes pending entries on request, shows each memory with its source, and offers a Word Cloud with related words and original entries.
 - **Ask** searches current originals and valid memories. Generated answers cite original entries you can open.
 - **Data** exports a portable archive to the Files destination you choose. Restoring an archive replaces the local journal after confirmation.
 - **Model** selects Apple Foundation Models or a compatible endpoint you configure.

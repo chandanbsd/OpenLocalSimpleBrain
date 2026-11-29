@@ -1,7 +1,7 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.10.0 · **Date:** 2026-11-28 · **Status:** MVP stack and opt-in model endpoints prepared for owner review
+**Version:** 0.11.0 · **Date:** 2026-11-29 · **Status:** MVP stack, opt-in model endpoints and Word Cloud prepared for owner review
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
@@ -104,7 +104,9 @@ Native modular design preserves understandable contracts, not speculative cross-
 
 ## 7. UX and interaction design
 
-Capture holds original entries, Memory shows what the system extracted, and Ask shows the conversation and evidence. The native sidebar provides these three destinations, plus Data for archives and Model for provider settings. Later slices build out the workflows and verify keyboard support, adaptive layouts and accessibility. An inspectable memory list is sufficient for the MVP.
+Capture holds original entries, Memory shows what the system extracted, and Ask shows the conversation and evidence. The native sidebar provides these three destinations, plus Data for archives and Model for provider settings. Memory also offers a Word Cloud for exploring words and the original entries they appear in.
+
+Word Cloud shows a grid of native SwiftUI word controls sized by entry frequency. Selecting a word shows related words ranked by how many entries contain both terms, and the original entries containing the selected word. A related word opens its own connections. Entry links reopen the exact saved revision in the shared read-only original view. The cloud is computed locally when opened, using up to the last 500 entries and up to 12,000 characters and 256 candidate terms per entry. It filters common English filler words and numeric-only tokens. These relationships reflect co-occurrence, and languages without whitespace boundaries need further evaluation. The cloud works before memory extraction and requires no model, network, archive or schema changes.
 
 ```mermaid
 flowchart LR
@@ -440,6 +442,7 @@ All requirements below are proposed formalizations of accepted scope unless mark
 | FR-017 | Model unavailable | Capture, edit, inspection, export and deterministic search remain usable; AI actions explain unavailability |
 | FR-018 | Ask history and follow-ups | Questions and answers survive relaunch and source edits or deletions. Follow-ups use eligible prior context and cite current evidence |
 | FR-019 | Model provider | Apple Foundation Models is the default. Users can opt into a compatible endpoint using a base URL, model ID and optional key. |
+| FR-020 | Word Cloud | Memory opens a native, locally computed word cloud. Selecting terms shows co-occurrences and linked originals, including entries that have never been processed. |
 | NFR-001 | Local storage and explicit transfer | Offline core workflows work. Only explicit inference requests use the selected endpoint after consent. |
 | NFR-002 | OS security | Native protection and backup exclusion verified for private files and sidecars |
 | NFR-003 | Native UX | Human review against HIG; accessibility and adaptive iPad layouts tested |
@@ -479,6 +482,7 @@ The owner authorized simulator-first feasibility and execution through the MVP. 
 | G6 | Portability and privacy | FR-015–016, NFR-001–002/006; visually verified replacement, cancellation and error flows |
 | G7 | Release review preparation | Reviewable repository, Release simulator smoke check, privacy manifest and recorded device and distribution gaps |
 | G8 | User-configured inference | Explicit provider consent, unchanged default Apple route, and a simulator walkthrough using an already-installed Ollama model |
+| G9 | Word Cloud | Visual iPad simulator walkthrough of frequent words, related terms and original entries |
 
 ```mermaid
 flowchart LR
@@ -490,6 +494,7 @@ flowchart LR
  G5 --> G6[Portability]
  G6 --> G7[Release review]
  G7 --> G8[User-configured models]
+ G8 --> G9[Word Cloud]
 ```
 
 Portability schema and privacy constraints influence G3 onward, not deferred design work. No calendar estimates before feasibility. Proposed repository: root README, LICENSE, AGENTS.md, PRODUCT_SPEC.md; native app under a reviewed Xcode layout; evaluations/ for synthetic fixtures; docs/decisions/ for later ADRs. Avoid empty modules and premature packages. Codex should report exact commands, results and unverified checks; Xcode 27.2 and the iPad Air 13-inch (M4) simulator with the 27.2 runtime are available. The owner can run a feasibility build on the physical M2 iPad Air.
@@ -553,6 +558,11 @@ Portability schema and privacy constraints influence G3 onward, not deferred des
 - On the 13-inch M4 iPad Air simulator running iPadOS 27.2, the app used the Mac’s loopback Ollama server and installed `gemma3:4b` model to extract a fact from synthetic text. Memory showed the generated fact and its dated original. Model quality beyond the synthetic example and authenticated hosted endpoints remain unverified.
 - Ask used the same live endpoint and correctly answered where the synthetic notebook was placed. The dated citation opened the exact saved entry. The provider survived a process relaunch and could be switched back to Apple. Both signed Simulator configurations built successfully. The physical iPad’s local-network permission and LAN access remain unverified.
 
+### G9 Word Cloud observations, 2026-11-29
+
+- On the 13-inch M4 iPad Air simulator running iPadOS 27.2, two unprocessed synthetic entries containing “willow” and “trail” appeared as two shared entries. A second hop to “river” opened its connections, and the dated entry link showed the exact saved original. Native controls and an explicit navigation path resolved an initial issue where the grid activated multiple links in a single tap.
+- Very large journals, multilingual tokenization, and VoiceOver remain unverified.
+
 ## 18. Definition of Done and code review
 
 A slice is ready for end review when the implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, applicable workflows reviewed visually in iPad Simulator, privacy and data integrity preserved, accessibility and HIG considered, documentation updated, and compiler warnings resolved or explained. Record each unmet or unverified acceptance criterion. The owner reviews the complete stack before merge. Keep diffs focused.
@@ -586,6 +596,7 @@ A slice is ready for end review when the implementation is readable and idiomati
 | 022 | Implemented, pending end review | Use a versioned, uncompressed JSON archive capped at 64 MiB and checked with SHA-256. The system picker provides destinations, and import replaces the complete dataset atomically after validation and confirmation. |
 | 023 | Implemented, pending end review | Propose MIT for source distribution and bundle the app’s privacy manifest. Keep actual distribution and platform validation pending end review. |
 | 024 | Implemented, pending end review | Keep Apple Foundation Models as the default and add explicit, user-configured OpenAI-compatible endpoints. Store endpoint settings in device-only Keychain and never download models or switch providers automatically. |
+| 025 | Implemented, pending end review | Compute a bounded word cloud and word co-occurrences from original entries. Use native SwiftUI navigation and resolve original revisions before opening them. |
 
 ADR-000 alternatives: feature-first rapid prototyping, accepting generated code merely because it compiles, or introducing a heavyweight architecture upfront. Rejected because they undermine maintainability or simplicity. Consequences: human review, explicit quality gates, smaller scope, deliberate exceptions documented. For all future ADRs record context, decision, alternatives, rationale, consequences, status and superseded records. Do not silently rewrite accepted decisions.
 
@@ -613,7 +624,9 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: use this document and AGENTS.md while implementing each slice. Record assumptions, deviations, requirement changes and evidence with the relevant pull request. The owner reviews the complete stack and decides on merge and release.
 
-**Revision history:** 0.10.0 — added explicit user-configured model endpoints alongside Apple Foundation Models and updated the privacy boundary.
+**Revision history:** 0.11.0 — added a native Word Cloud in Memory with term connections and original-entry links.
+
+0.10.0 — added explicit user-configured model endpoints alongside Apple Foundation Models and updated the privacy boundary.
 
 0.9.1 — recorded release review preparation, distribution assumptions and remaining physical-device evidence.
 

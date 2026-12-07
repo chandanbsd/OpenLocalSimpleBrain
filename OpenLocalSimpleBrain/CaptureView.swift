@@ -60,15 +60,25 @@ struct CaptureView: View {
                         Button {
                             editingEntry = entry
                         } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(entry.text)
-                                    .lineLimit(2)
-                                Text(entry.createdAt, format: .dateTime.month().day().year().hour().minute())
-                                    .font(.caption)
+                            HStack {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(entry.text)
+                                        .lineLimit(2)
+                                    Text(entry.createdAt, format: .dateTime.month().day().year().hour().minute())
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "pencil")
                                     .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
                             }
                             .foregroundStyle(.primary)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens the entry editor")
                     }
                 }
             }

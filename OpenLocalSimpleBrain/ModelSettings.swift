@@ -129,17 +129,21 @@ struct ModelSettingsView: View {
                 }
             }
             if choice == .endpoint {
-                Section("Endpoint") {
+                Section {
                     TextField("Base URL", text: $address, prompt: Text("https://example.com/v1"))
                         .keyboardType(.URL)
                         .textContentType(.URL)
-                    TextField("Model ID", text: $modelID)
-                    SecureField("API key (optional)", text: $apiKey)
+                } header: {
+                    Text("Base URL")
+                } footer: {
                     Text("Use an OpenAI-compatible endpoint that supports structured chat completions.")
-                        .foregroundStyle(.secondary)
                 }
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+                Section("Model ID") {
+                    TextField("Model ID", text: $modelID)
+                }
+                Section("API key (optional)") {
+                    SecureField("API key (optional)", text: $apiKey)
+                }
             }
             Section {
                 Button("Save Provider") { prepareSave() }
@@ -157,6 +161,8 @@ struct ModelSettingsView: View {
                 LabeledContent("Active provider", value: settings.activeChoice.rawValue)
             }
         }
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
         .navigationTitle("Model")
         .task { loadFields() }
         .alert("Use This Endpoint?", isPresented: $confirmingEndpoint) {

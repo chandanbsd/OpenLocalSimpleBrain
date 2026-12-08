@@ -1,7 +1,7 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.11.0 · **Date:** 2026-11-29 · **Status:** MVP stack, opt-in model endpoints and Word Cloud prepared for owner review
+**Version:** 0.11.1 · **Date:** 2026-12-07 · **Status:** MVP stack, opt-in model endpoints and Word Cloud prepared for owner review
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
@@ -563,6 +563,18 @@ Portability schema and privacy constraints influence G3 onward, not deferred des
 - On the 13-inch M4 iPad Air simulator running iPadOS 27.2, two unprocessed synthetic entries containing “willow” and “trail” appeared as two shared entries. A second hop to “river” opened its connections, and the dated entry link showed the exact saved original. Native controls and an explicit navigation path resolved an initial issue where the grid activated multiple links in a single tap.
 - Very large journals, multilingual tokenization, and VoiceOver remain unverified.
 
+### End-to-end iPad review, 2026-11-29 to 2026-12-07
+
+The review covers the five sidebar destinations, Word Cloud, entry and source sheets, Files pickers and provider consent. Provider settings now keep the base URL, model ID and optional API key labels visible after entry. The previous populated form showed only the values. See Apple’s [text fields guidance](https://developer.apple.com/design/human-interface-guidelines/text-fields). The reference guidance also includes Apple's [iPad design](https://developer.apple.com/design/human-interface-guidelines/designing-for-ipados), [accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), [layout](https://developer.apple.com/design/human-interface-guidelines/layout), [keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards), [sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) and [alerts](https://developer.apple.com/design/human-interface-guidelines/alerts).
+
+| Workflow | Finding and evidence |
+| --- | --- |
+| Capture | A modified entry editor previously allowed immediate dismissal by Cancel or a sheet gesture. In the simulator, tapping a saved row opened the editor. After a change, Cancel showed both choices. Keep Editing retained the draft. Discard Changes closed the sheet and preserved the saved original. An earlier walkthrough confirmed that a swipe left the modified sheet open. Earlier runs also covered blank input, ordering, editing, confirmed and cancelled deletion, and relaunch. |
+| Search and Ask | A single original with many matching extracted memories could occupy the ranked row limit before deduplication. Search now ranks each distinct original by its best matching row, then limits originals. After importing a synthetic archive with three matching originals and 65 matching memories from one original, Search Entries for “orchard” returned all three originals exactly once. Earlier walkthroughs covered an empty result, exact sources, follow-ups, historical answers after edits, and recoverable model failure. |
+| Memory and Word Cloud | Earlier simulator runs covered interrupted processing, pending counts, stale facts, source inspection, reprocessing and cloud navigation through related words to full original text. Memory loads the entire facts list and currently materializes the source text for each fact. Large-journal latency and peak memory still need measurement. |
+| Data and Model | The Debug simulator walkthrough exported the synthetic journal, imported the search fixture, and restored the prior archive through Files. In Release, the base URL and model ID labels remained visible after entering sample values. The optional API key label stayed visible. The walkthrough left Apple Foundation Models active without sending a request. Earlier runs covered replacement cancellation, invalid checksum, and durable restored history. A real Ollama run exercised provider consent, extraction, cited synthesis, and persisted selection. Hosted endpoints, hardware LAN permission prompts, and third-party Files providers still need hands-on verification. |
+| Platform interaction | On the 13-inch M4 iPad Air simulator running iPadOS 27.2, the five sidebar labels fit in portrait in Dark Mode at the largest Dynamic Type setting. The Release Model screen fit in landscape at standard Dynamic Type. Saved-entry dates were hard to read because the default list button tinted them blue. The updated Capture screenshot shows dates in the system secondary text color with an edit icon and wrapping dates. A hands-on accessibility pass is still needed for VoiceOver navigation order, Switch Control, external keyboard navigation, compact windows, and contrast in both appearances. Physical-device performance, thermal handling, locked-device protection and successful Apple inference remain open release checks. |
+
 ## 18. Definition of Done and code review
 
 A slice is ready for end review when the implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, applicable workflows reviewed visually in iPad Simulator, privacy and data integrity preserved, accessibility and HIG considered, documentation updated, and compiler warnings resolved or explained. Record each unmet or unverified acceptance criterion. The owner reviews the complete stack before merge. Keep diffs focused.
@@ -624,7 +636,7 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: use this document and AGENTS.md while implementing each slice. Record assumptions, deviations, requirement changes and evidence with the relevant pull request. The owner reviews the complete stack and decides on merge and release.
 
-**Revision history:** 0.11.0 — added a native Word Cloud in Memory with term connections and original-entry links.
+**Revision history:** 0.11.1 — protected unsaved entry edits, ranked distinct sources before limiting retrieval, retained visible provider field labels, and improved saved-entry legibility. 0.11.0 — added a native Word Cloud in Memory with term connections and original-entry links.
 
 0.10.0 — added explicit user-configured model endpoints alongside Apple Foundation Models and updated the privacy boundary.
 

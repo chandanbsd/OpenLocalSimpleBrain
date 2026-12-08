@@ -60,15 +60,25 @@ struct CaptureView: View {
                         Button {
                             editingEntry = entry
                         } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(entry.text)
-                                    .lineLimit(2)
-                                Text(entry.createdAt, format: .dateTime.month().day().year().hour().minute())
-                                    .font(.caption)
+                            HStack {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(entry.text)
+                                        .lineLimit(2)
+                                    Text(entry.createdAt, format: .dateTime.month().day().year().hour().minute())
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "pencil")
                                     .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
                             }
                             .foregroundStyle(.primary)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens the entry editor")
                     }
                 }
             }
@@ -134,7 +144,9 @@ private struct EntryEditor: View {
     @State private var text: String
     @State private var isWorking = false
     @State private var confirmingDeletion = false
+    @State private var confirmingDiscard = false
     @State private var showingError = false
+    private var hasChanges: Bool { !text.utf8.elementsEqual(entry.text.utf8) }
 
     init(
         entry: JournalEntry, store: JournalStore, generation: Int,
@@ -156,12 +168,18 @@ private struct EntryEditor: View {
                 .navigationTitle("Edit Entry")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { dismiss() }
-                            .disabled(isWorking)
+                        Button("Cancel") {
+                            if hasChanges { confirmingDiscard = true } else { dismiss() }
+                        }
+                        .alert("Discard your changes?", isPresented: $confirmingDiscard) {
+                            Button("Keep Editing", role: .cancel) {}
+                            Button("Discard Changes", role: .destructive) { dismiss() }
+                        }
+                        .disabled(isWorking)
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") { commit(delete: false) }
-                            .disabled(isWorking || text.utf8.elementsEqual(entry.text.utf8) || text.allSatisfy(\.isWhitespace))
+                            .disabled(isWorking || !hasChanges || text.allSatisfy(\.isWhitespace))
                     }
                     ToolbarItem(placement: .bottomBar) {
                         Button("Delete Entry", systemImage: "trash", role: .destructive) {
@@ -182,7 +200,7 @@ private struct EntryEditor: View {
                     Text("The entry was left unchanged.")
                 }
         }
-        .interactiveDismissDisabled(isWorking)
+        .interactiveDismissDisabled(isWorking || hasChanges)
     }
 
     private func commit(delete: Bool) {

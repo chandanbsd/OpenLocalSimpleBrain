@@ -109,18 +109,18 @@ extension JournalStore {
         let query = terms.map { "\"\($0)\"*" }.joined(separator: " OR ")
         let statement = try database().prepare("""
             SELECT e.id, e.body, e.created_at, e.capture_time_zone, e.updated_at, e.revision
-            FROM journal_search JOIN entries AS e ON e.id = journal_search.entry_id
-            WHERE journal_search MATCH ?
-            ORDER BY journal_search.rank, e.created_at DESC, e.id ASC
-            LIMIT ?
+            FROM (
+                SELECT entry_id, min(rank) AS best_rank FROM journal_search
+                WHERE journal_search MATCH ? GROUP BY entry_id
+            ) AS hits JOIN entries AS e ON e.id = hits.entry_id
+            ORDER BY hits.best_rank, e.created_at DESC, e.id ASC LIMIT ?
             """)
         try statement.bind(query, at: 1)
-        try statement.bind(Int64(limit * 4), at: 2)
+        try statement.bind(Int64(limit), at: 2)
         var entries: [JournalEntry] = []
-        var seen: Set<UUID> = []
-        while entries.count < limit, try statement.next() {
-            let entry = try Self.readEntry(statement)
-            if seen.insert(entry.id).inserted { entries.append(entry) }
+        while try statement.next() {
+            try Task.checkCancellation()
+            entries.append(try Self.readEntry(statement))
         }
         return entries
     }

@@ -47,7 +47,7 @@ xcodebuild -project OpenLocalSimpleBrain.xcodeproj -scheme OpenLocalSimpleBrain 
 simulator_id=00021FB9-2B69-47A3-AF41-8AF509CE9D2A
 xcrun simctl bootstatus "$simulator_id" -b
 xcrun simctl install "$simulator_id" DerivedData/Build/Products/Debug-iphonesimulator/OpenLocalSimpleBrain.app
-xcrun simctl launch --terminate-running-process "$simulator_id" org.openlocalsimplebrain.app
+xcrun simctl launch --terminate-running-process "$simulator_id" com.chandanbsd.open-local-simple-brain
 ```
 
 Use Device Hub for visual review. Consult the open decisions and gate sequence in `PRODUCT_SPEC.md`.
@@ -59,3 +59,9 @@ For a synthetic model walkthrough in the Debug simulator build, append `-UseSynt
 To exercise real external inference in Simulator, configure Model with the running loopback Ollama server, `http://127.0.0.1:11434/v1`, and an installed model ID. Leave the key blank and use synthetic journal text. This app never downloads models. On a physical iPad, enter the Mac’s reachable LAN address or an HTTPS endpoint instead of loopback.
 
 For a Release simulator walkthrough, use `-configuration Release` and install the app from `DerivedData/Build/Products/Release-iphonesimulator`. Report simulator observations separately from physical-device and distribution evidence. The MIT license and privacy manifest are in the stack for owner review.
+
+## TestFlight
+
+Archive the shared scheme for a generic iOS device using the Apple Developer team that owns `com.chandanbsd.open-local-simple-brain`. Set the team in Xcode or pass `DEVELOPMENT_TEAM` to `xcodebuild`. The repository uses automatic signing. Upload the Release archive to the existing App Store Connect record and verify processing in TestFlight.
+
+iPadOS treats the App Store bundle ID as a separate installation from the original development bundle ID. Export the journal from a development installation and import it into the TestFlight app if you want to move the data. Set up the model endpoint again in the new installation if needed.

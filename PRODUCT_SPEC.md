@@ -1,7 +1,7 @@
 # OpenLocalSimpleBrain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.11.1 · **Date:** 2026-12-07 · **Status:** MVP stack, opt-in model endpoints and Word Cloud prepared for owner review
+**Version:** 0.11.2 · **Date:** 2026-12-08 · **Status:** First TestFlight build uploaded
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
@@ -52,7 +52,7 @@ The ordering is a proposed review aid, not permission to compromise any required
 | Planning | Approved vertical slices and backlog | Proposed gates below |
 | Implementation | Stacked feature pull requests | G2–G7 delivered for end review |
 | Validation | Visual iPad Simulator verification | Slice observations recorded in §17 |
-| Release | Open-source repository and free App Store build | Pending owner review and device evidence |
+| Release | Open-source repository and free App Store build | TestFlight build uploaded. App Store release awaits owner review and device evidence |
 | Maintenance | Reviewed fixes and evidence-driven improvements | Deferred |
 
 ```mermaid
@@ -575,6 +575,15 @@ The review covers the five sidebar destinations, Word Cloud, entry and source sh
 | Data and Model | The Debug simulator walkthrough exported the synthetic journal, imported the search fixture, and restored the prior archive through Files. In Release, the base URL and model ID labels remained visible after entering sample values. The optional API key label stayed visible. The walkthrough left Apple Foundation Models active without sending a request. Earlier runs covered replacement cancellation, invalid checksum, and durable restored history. A real Ollama run exercised provider consent, extraction, cited synthesis, and persisted selection. Hosted endpoints, hardware LAN permission prompts, and third-party Files providers still need hands-on verification. |
 | Platform interaction | On the 13-inch M4 iPad Air simulator running iPadOS 27.2, the five sidebar labels fit in portrait in Dark Mode at the largest Dynamic Type setting. The Release Model screen fit in landscape at standard Dynamic Type. Saved-entry dates were hard to read because the default list button tinted them blue. The updated Capture screenshot shows dates in the system secondary text color with an edit icon and wrapping dates. A hands-on accessibility pass is still needed for VoiceOver navigation order, Switch Control, external keyboard navigation, compact windows, and contrast in both appearances. Physical-device performance, thermal handling, locked-device protection and successful Apple inference remain open release checks. |
 
+### G7 TestFlight build, 2026-12-08
+
+- For NFR-008, use the owner's App Store Connect bundle ID, `com.chandanbsd.open-local-simple-brain`, in both build configurations. iPadOS installs it separately from the earlier development build. A manual archive can move the journal and Ask history between the apps. Configure model endpoints again because device-only Keychain settings are outside the archive.
+- Add an open-journal icon to the Xcode asset catalog for TestFlight and the iPad Home Screen. The project uses automatic signing and accepts the distribution team at archive time, so simulator builds can use Xcode's local signature.
+- Declare `ITSAppUsesNonExemptEncryption` as false for the current build. HTTPS and Keychain use Apple platform services, and the CryptoKit SHA-256 digest checks archive integrity. Revisit this declaration if the app's cryptography or dependencies change. See [Apple's encryption export guidance](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations).
+- Xcode 27.2 built and signed the Release archive for iPadOS 26.0 and later. The archive passed local signature verification and contained the iPad icon and privacy manifest. Xcode skipped App Intents metadata because the app has no App Intents dependency.
+- The Release build installed on the 13-inch M4 iPad Air simulator running iPadOS 27.2 and launched through Device Hub. Device Hub could not capture the screen after retry, and its snapshot request timed out. Appearance, input and in-app workflows were unverified in this run.
+- App Store Connect accepted version `0.1.0` build `1` and reported processing at upload completion. The TestFlight page required a signed-in browser session to check later status. Tester availability and installation on a physical iPad remain unverified. See [TestFlight builds](https://appstoreconnect.apple.com/apps/6844815916/testflight/ios).
+
 ## 18. Definition of Done and code review
 
 A slice is ready for end review when the implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, applicable workflows reviewed visually in iPad Simulator, privacy and data integrity preserved, accessibility and HIG considered, documentation updated, and compiler warnings resolved or explained. Record each unmet or unverified acceptance criterion. The owner reviews the complete stack before merge. Keep diffs focused.
@@ -636,7 +645,9 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: use this document and AGENTS.md while implementing each slice. Record assumptions, deviations, requirement changes and evidence with the relevant pull request. The owner reviews the complete stack and decides on merge and release.
 
-**Revision history:** 0.11.1 — protected unsaved entry edits, ranked distinct sources before limiting retrieval, retained visible provider field labels, and improved saved-entry legibility. 0.11.0 — added a native Word Cloud in Memory with term connections and original-entry links.
+**Revision history:** 0.11.2 — configured the App Store Connect bundle ID, app icon, and TestFlight build metadata.
+
+0.11.1 — protected unsaved entry edits, ranked distinct sources before limiting retrieval, retained visible provider field labels, and improved saved-entry legibility. 0.11.0 — added a native Word Cloud in Memory with term connections and original-entry links.
 
 0.10.0 — added explicit user-configured model endpoints alongside Apple Foundation Models and updated the privacy boundary.
 

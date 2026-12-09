@@ -23,6 +23,7 @@
 		00000000000000000000002C /* EndpointJournalModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002A /* EndpointJournalModel.swift */; };
 		00000000000000000000002D /* ModelSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002B /* ModelSettings.swift */; };
 		000000000000000000000030 /* WordCloudView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002F /* WordCloudView.swift */; };
+		000000000000000000000032 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000031 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +46,7 @@
 		00000000000000000000002B /* ModelSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelSettings.swift; sourceTree = "<group>"; };
 		00000000000000000000002E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		00000000000000000000002F /* WordCloudView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordCloudView.swift; sourceTree = "<group>"; };
+		000000000000000000000031 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -61,6 +63,7 @@
 			children = (
 				000000000000000000000002 /* OpenLocalSimpleBrainApp.swift */,
 				000000000000000000000010 /* App.xcconfig */,
+				000000000000000000000031 /* Assets.xcassets */,
 				00000000000000000000002F /* WordCloudView.swift */,
 				00000000000000000000002E /* Info.plist */,
 				00000000000000000000002B /* ModelSettings.swift */,
@@ -137,6 +140,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000028 /* PrivacyInfo.xcprivacy in Resources */,
+				000000000000000000000032 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

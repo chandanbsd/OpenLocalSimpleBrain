@@ -60,7 +60,7 @@ private enum ModelKeychain {
     private static var identity: [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "org.openlocalsimplebrain.app.model-settings",
+            kSecAttrService as String: "com.chandanbsd.open-local-simple-brain.model-settings",
             kSecAttrAccount as String: "current-model-provider",
             kSecAttrSynchronizable as String: false
         ]

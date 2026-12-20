@@ -5,15 +5,16 @@ Read [PRODUCT_SPEC.md](PRODUCT_SPEC.md) before planning or editing. It is the ca
 
 ## Non-negotiable constraints
 - Engineering excellence: readable, elegant, idiomatic, maintainable production code; correctness, privacy and data integrity are mandatory. Reduce scope rather than quality.
-- Native iPadOS first, Swift/SwiftUI, M2 iPad Air reference. Apple Foundation Models is the default. Users may explicitly select their own compatible model endpoint. Never switch providers automatically or download models. No iPhone/Android targets without approval.
+- Native iPadOS first, Swift/SwiftUI, M2 iPad Air reference. Apple Foundation Models is the default. Users may explicitly select their own compatible model endpoint. Never switch providers automatically or download models. The one exception is the system-managed `NLContextualEmbedding` asset download, which only an explicit Download Search Model button may start. No iPhone/Android targets without approval.
 - Text only. No microphone, speech recognition, audio retention or app dictation pipeline.
-- One unified memory space. Preserve original text and derived memories with provenance. Derived memories are read-only. Keep affected memories visible as stale during pending and active reprocessing and exclude them from retrieval. Automatic persistence after explicitly initiated extraction; no per-memory approval.
-- No autonomous background inference, learning, actions, reminders, tools, classification, dashboards or multi-thread features.
-- Ask retrieves current raw and valid derived information; synthesis separate from authentic database evidence. Never fabricate source quotations or identifiers. Persist one Ask conversation. Source edits and deletions leave saved questions and answers intact. Exclude answers with superseded or deleted sources from follow-up context. Resolve citations for new answers against current sources.
-- When reviewing Capture, exercise dirty-sheet dismissal as well as Save and Delete. For retrieval regressions, include many matching facts from one original alongside matches from other originals. Record the simulator build, appearance and input modes actually exercised.
+- One unified notes space. Preserve original text. The only derived data is the rebuildable search index. Memories (extracted facts) were removed in 0.15.0 and must not be reintroduced without owner approval.
+- No autonomous background inference, learning, actions, reminders, tools, automatic classification (user-created tags are allowed), dashboards or multi-thread features.
+- Ask retrieves current raw and valid derived information; synthesis separate from authentic database evidence. Never fabricate source quotations or identifiers. Persist one conversation per Ask channel (General plus user-created channels). A channel limited to chosen notes retrieves only from them and never widens when notes are deleted. Evidence comes from the current question, not earlier topics. Source edits and deletions leave saved questions and answers intact. Exclude answers with superseded or deleted sources from follow-up context. Resolve citations for new answers against current sources.
+- When reviewing Notes, exercise dirty-sheet dismissal as well as Save and Delete. For retrieval regressions, include many matching facts from one original alongside matches from other originals. Record the simulator build, appearance and input modes actually exercised.
 - Keep deterministic searches independent of model availability and history. Revalidate source revisions when committing a generated answer. Preserve the pending question draft if synthesis fails.
 - Keep Word Cloud computation local and independent of model inference. Count distinct original entries for term frequency and co-occurrence, and resolve the saved revision before opening an original from the cloud.
-- Keep journal storage local. Only explicitly requested Memory or Ask work may send bounded text to the exact user-approved endpoint. Require HTTPS for hosted endpoints and all API keys, allow keyless HTTP on supported local addresses, and reject redirects. Store endpoint setup and credentials in device-only Keychain and exclude them from journal archives, app sync and logs. No app accounts, telemetry, developer backend or sync. Native OS protection only. Manual unencrypted export with an explicit warning. Let the user choose any destination offered by the system file picker. Import atomically replaces all current app data with the validated archive after explicit confirmation. Restore archived memories, Ask history and processing state. Run extraction only after explicit user action. No custom encryption.
+- Keep journal storage local. Only explicitly requested Ask work may send bounded text to the exact user-approved endpoint. Require HTTPS for hosted endpoints and all API keys, allow keyless HTTP on supported local addresses, and reject redirects. Store endpoint setup and credentials in device-only Keychain and exclude them from journal archives, app sync and logs. No app accounts, telemetry, developer backend or sync. Native OS protection only. Manual unencrypted export with an explicit warning. Let the user choose any destination offered by the system file picker. Import atomically replaces all current app data with the validated archive after explicit confirmation. Restore tags, channels and Ask history; the search index is rebuilt afterwards. No custom encryption.
+- The vector index is derived data: keep it out of the archive and rebuild it after import. Embedding saved notes is local computation allowed behind the user's Search Index toggle and a manual action, and it runs only while the app is active.
 - Keep the versioned archive format independent of the SQLite schema. Validate size, checksum and record integrity before replacing data, then rebuild and verify search in the replacement transaction.
 - Never use real diary data in logs, fixtures, commits or external tools.
 
@@ -37,7 +38,7 @@ Target `main`. Use standalone pull requests for independent changes. For depende
 
 ## Build and repository status
 
-Open `OpenLocalSimpleBrain.xcodeproj` and run the shared `OpenLocalSimpleBrain` scheme on an iPad simulator. The app targets iPadOS 26.0 and later. The following commands use the installed 13-inch M4 iPad Air running iPadOS 27.2. Use `xcrun simctl list devices available` to find the simulator ID on another Mac.
+Open `OpenLocalSimpleBrain.xcodeproj` and run the shared `OpenLocalSimpleBrain` scheme on an iPad simulator. The app targets iPadOS 26.0 and later. The following commands use the installed 13-inch M4 iPad Air running iPadOS 27.2. Use `xcrun simctl list devices available` to find the simulator ID on another Mac. If `xcodebuild` reports Command Line Tools, prefix commands with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. On a Mac with iPadOS 27.3 simulators, pass `-destination 'platform=iOS Simulator,id=<simulator ID>'`.
 
 ```sh
 xcodebuild -project OpenLocalSimpleBrain.xcodeproj -scheme OpenLocalSimpleBrain \
@@ -52,7 +53,11 @@ xcrun simctl launch --terminate-running-process "$simulator_id" com.chandanbsd.o
 
 Use Device Hub for visual review. Consult the open decisions and gate sequence in `PRODUCT_SPEC.md`.
 
+Model has a Test Provider button that sends a fixed, journal-free message to the saved provider. Notes, Tags and Word Cloud share one navigation approach: Tags and Word Cloud each own a `NavigationStack`, because links in the split-view detail column did not push.
+
 Keep Simulator signing enabled for model settings. Xcode's local signature supplies the app identity needed by Simulator Keychain.
+
+The iOS Simulator downloads but cannot load `NLContextualEmbedding`. To exercise the index and Ask pipeline there, append `-UseSyntheticEmbeddings` (Debug simulator only). It hashes word counts, is not semantic, and can be combined with the real Foundation Models. Report real embedding quality only from a physical iPad or the macOS spike.
 
 For a synthetic model walkthrough in the Debug simulator build, append `-UseSyntheticJournalModel` to the launch command. This opens an isolated journal and labels the synthetic model in the UI. Use only synthetic text in both simulator modes, and report production Foundation Models behavior separately.
 

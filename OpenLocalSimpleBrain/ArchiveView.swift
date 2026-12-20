@@ -99,7 +99,7 @@ struct ArchiveView: View {
                         .disabled(session.isBusy || isModelBusy)
                 }
                 if isModelBusy {
-                    Text("Wait for Memory or Ask to finish before restoring an archive.")
+                    Text("Wait for Ask to finish before restoring an archive.")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -133,9 +133,8 @@ struct ArchiveView: View {
         } message: {
             if let archive = session.stagedImport {
                 let entries = archive.entries.count == 1 ? "entry" : "entries"
-                let memories = archive.memories.count == 1 ? "memory" : "memories"
                 let turns = archive.history.count == 1 ? "Ask turn" : "Ask turns"
-                Text("Replace this journal with \(archive.entries.count) \(entries), \(archive.memories.count) \(memories), and \(archive.history.count) \(turns) from the selected archive.")
+                Text("Replace this journal with \(archive.entries.count) \(entries) and \(archive.history.count) \(turns) from the selected archive.")
             }
         }
         .fileExporter(

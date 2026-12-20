@@ -7,12 +7,22 @@ struct JournalEntry: Identifiable, Codable, Sendable {
     let captureTimeZone: String
     let updatedAt: Date
     let revision: Int64
+    let title: String?
+    let tagID: UUID?
+
+    static let maximumTitleBytes = 512
+
+    /// What lists show for the note: its title, else the start of its text.
+    var headline: String {
+        title ?? String(text.prefix(120)).split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+    }
 }
 
 actor JournalStore {
     private let directoryName: String
     private var connection: SQLiteDatabase?
     var datasetGeneration = 0
+    static let entryColumns = "id, body, created_at, capture_time_zone, updated_at, revision, title, tag_id"
 
     init(directoryName: String = "Journal") {
         self.directoryName = directoryName
@@ -20,7 +30,7 @@ actor JournalStore {
 
     func entries() throws -> [JournalEntry] {
         let statement = try database().prepare("""
-            SELECT id, body, created_at, capture_time_zone, updated_at, revision
+            SELECT \(Self.entryColumns)
             FROM entries
             ORDER BY created_at DESC, id ASC
             """)
@@ -31,35 +41,48 @@ actor JournalStore {
         return result
     }
 
-    func addEntry(text: String, generation: Int) throws -> JournalEntry {
+    func addEntry(text: String, title: String?, tagID: UUID?, generation: Int) throws -> JournalEntry {
         try requireCurrentDataset(generation)
-        try Self.validate(text: text)
+        let title = try Self.validate(text: text, title: title)
         let now = Date()
         let entry = JournalEntry(
             id: UUID(), text: text, createdAt: now, captureTimeZone: TimeZone.current.identifier,
-            updatedAt: now, revision: 1
+            updatedAt: now, revision: 1, title: title, tagID: tagID
         )
         let statement = try database().prepare("""
-            INSERT INTO entries (id, body, created_at, capture_time_zone, updated_at, revision)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO entries (id, body, created_at, capture_time_zone, updated_at, revision, title, tag_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """)
         try Self.bind(entry, to: statement)
         _ = try statement.next()
         return entry
     }
 
-    func editEntry(_ entry: JournalEntry, text: String, generation: Int) throws -> JournalEntry {
+    /// Saves a note. Only a change to the text starts a new revision, which invalidates its search vectors
+    /// and the sources of earlier Ask answers. A title or tag change keeps the revision.
+    func editEntry(
+        _ entry: JournalEntry, text: String, title: String?, tagID: UUID?, generation: Int
+    ) throws -> JournalEntry {
         try requireCurrentDataset(generation)
-        try Self.validate(text: text)
-        let statement = try database().prepare("""
-            UPDATE entries SET body = ?, updated_at = ?, revision = revision + 1
+        let title = try Self.validate(text: text, title: title)
+        let textChanged = !text.utf8.elementsEqual(entry.text.utf8)
+        let statement = try database().prepare(textChanged ? """
+            UPDATE entries SET body = ?, title = ?, tag_id = ?, updated_at = ?, revision = revision + 1
             WHERE id = ? AND revision = ?
-            RETURNING id, body, created_at, capture_time_zone, updated_at, revision
+            RETURNING \(Self.entryColumns)
+            """ : """
+            UPDATE entries SET title = ?, tag_id = ?, updated_at = ?
+            WHERE id = ? AND revision = ?
+            RETURNING \(Self.entryColumns)
             """)
-        try statement.bind(text, at: 1)
-        try statement.bind(Date().timeIntervalSince1970, at: 2)
-        try statement.bind(entry.id.uuidString, at: 3)
-        try statement.bind(entry.revision, at: 4)
+        var index: Int32 = 1
+        func next() -> Int32 { defer { index += 1 }; return index }
+        if textChanged { try statement.bind(text, at: next()) }
+        try statement.bind(title, nullAt: next())
+        try statement.bind(tagID?.uuidString, nullAt: next())
+        try statement.bind(Date().timeIntervalSince1970, at: next())
+        try statement.bind(entry.id.uuidString, at: next())
+        try statement.bind(entry.revision, at: next())
         guard try statement.next() else { throw StorageError.changedEntry }
         let updated = try Self.readEntry(statement)
         _ = try statement.next()
@@ -117,7 +140,7 @@ actor JournalStore {
         guard try versionQuery.next() else { throw StorageError.corruptRecord }
         let version = versionQuery.integer(at: 0)
         _ = try versionQuery.next()
-        guard (0...3).contains(version) else { throw StorageError.unsupportedVersion(version) }
+        guard (0...7).contains(version) else { throw StorageError.unsupportedVersion(version) }
         if version == 0 {
             try database.transaction {
                 try database.execute("""
@@ -202,6 +225,79 @@ actor JournalStore {
                     """)
             }
         }
+        if version <= 3 {
+            try database.transaction {
+                try database.execute("""
+                    CREATE TABLE tags (
+                        id TEXT PRIMARY KEY NOT NULL,
+                        name TEXT NOT NULL,
+                        name_key TEXT NOT NULL UNIQUE,
+                        created_at REAL NOT NULL
+                    );
+                    ALTER TABLE entries ADD COLUMN title TEXT;
+                    ALTER TABLE entries ADD COLUMN tag_id TEXT REFERENCES tags(id) ON DELETE SET NULL;
+                    CREATE INDEX entries_by_tag ON entries(tag_id);
+                    PRAGMA user_version = 4;
+                    """)
+            }
+        }
+        if version <= 4 {
+            try database.transaction {
+                try database.execute("""
+                    CREATE TABLE channels (
+                        id TEXT PRIMARY KEY NOT NULL,
+                        name TEXT NOT NULL,
+                        created_at REAL NOT NULL,
+                        is_scoped INTEGER NOT NULL CHECK (is_scoped IN (0, 1))
+                    );
+                    CREATE TABLE channel_notes (
+                        channel_id TEXT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+                        entry_id TEXT NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+                        PRIMARY KEY (channel_id, entry_id)
+                    );
+                    CREATE INDEX channel_notes_by_entry ON channel_notes(entry_id);
+                    ALTER TABLE ask_turns ADD COLUMN channel_id TEXT REFERENCES channels(id) ON DELETE CASCADE;
+                    CREATE INDEX ask_turns_by_channel ON ask_turns(channel_id, created_at);
+                    PRAGMA user_version = 5;
+                    """)
+            }
+        }
+        if version <= 5 {
+            try database.transaction {
+                try database.execute("""
+                    CREATE TABLE embedded_entries (
+                        entry_id TEXT PRIMARY KEY NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+                        revision INTEGER NOT NULL,
+                        source_updated_at REAL NOT NULL,
+                        pipeline TEXT NOT NULL,
+                        embedded_at REAL NOT NULL
+                    );
+                    CREATE TABLE chunks (
+                        id TEXT PRIMARY KEY NOT NULL,
+                        entry_id TEXT NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+                        revision INTEGER NOT NULL,
+                        ordinal INTEGER NOT NULL,
+                        body TEXT NOT NULL,
+                        model_id TEXT NOT NULL,
+                        vector BLOB NOT NULL
+                    );
+                    CREATE INDEX chunks_by_entry ON chunks(entry_id);
+                    CREATE INDEX chunks_by_model ON chunks(model_id);
+                    PRAGMA user_version = 6;
+                    """)
+            }
+        }
+        if version <= 6 {
+            // Extracted memories were removed. Dropping their tables also drops their search triggers.
+            try database.transaction {
+                try database.execute("""
+                    DELETE FROM journal_search WHERE memory_id != '';
+                    DROP TABLE memories;
+                    DROP TABLE processing;
+                    PRAGMA user_version = 7;
+                    """)
+            }
+        }
     }
 
     static func readEntry(_ statement: SQLiteStatement) throws -> JournalEntry {
@@ -214,7 +310,9 @@ actor JournalStore {
             createdAt: Date(timeIntervalSince1970: statement.double(at: 2)),
             captureTimeZone: try statement.text(at: 3),
             updatedAt: Date(timeIntervalSince1970: statement.double(at: 4)),
-            revision: statement.integer(at: 5)
+            revision: statement.integer(at: 5),
+            title: try statement.optionalText(at: 6),
+            tagID: try statement.optionalText(at: 7).flatMap { UUID(uuidString: $0) }
         )
     }
 
@@ -225,9 +323,20 @@ actor JournalStore {
         try statement.bind(entry.captureTimeZone, at: 4)
         try statement.bind(entry.updatedAt.timeIntervalSince1970, at: 5)
         try statement.bind(entry.revision, at: 6)
+        try statement.bind(entry.title, nullAt: 7)
+        try statement.bind(entry.tagID?.uuidString, nullAt: 8)
     }
 
-    private static func validate(text: String) throws {
-        guard text.contains(where: { !$0.isWhitespace }) else { throw StorageError.blankText }
+    /// A note needs a title or text. Returns the title without surrounding whitespace, or nil if blank.
+    private static func validate(text: String, title: String?) throws -> String? {
+        let title = title?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = title?.isEmpty == false ? title : nil
+        guard normalized != nil || text.contains(where: { !$0.isWhitespace }) else {
+            throw StorageError.blankText
+        }
+        guard (normalized?.utf8.count ?? 0) <= JournalEntry.maximumTitleBytes else {
+            throw StorageError.invalidTitle
+        }
+        return normalized
     }
 }

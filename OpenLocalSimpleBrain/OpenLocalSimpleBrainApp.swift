@@ -3,9 +3,9 @@ import SwiftUI
 @main
 struct OpenLocalSimpleBrainApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    @State private var memoryProcessor: MemoryProcessor
     @State private var askSession: AskSession
     @State private var archiveSession: ArchiveSession
+    @State private var embeddingProcessor: EmbeddingProcessor
     private let store: JournalStore
     private let modelSettings: ModelSettings
 
@@ -15,43 +15,45 @@ struct OpenLocalSimpleBrainApp: App {
         let settings = ModelSettings()
         self.store = store
         modelSettings = settings
-        _memoryProcessor = State(initialValue: MemoryProcessor(store: store, settings: settings))
-        _askSession = State(initialValue: AskSession(store: store, settings: settings))
+        let embedder = NoteEmbedder()
+        _askSession = State(initialValue: AskSession(store: store, settings: settings, embedder: embedder))
+        _embeddingProcessor = State(initialValue: EmbeddingProcessor(store: store, embedder: embedder))
         _archiveSession = State(initialValue: ArchiveSession(store: store))
     }
 
     var body: some Scene {
         WindowGroup {
-            MemoryWorkspace(
-                store: store, memoryProcessor: memoryProcessor,
-                askSession: askSession, archiveSession: archiveSession, modelSettings: modelSettings
+            Workspace(
+                store: store, askSession: askSession, archiveSession: archiveSession, modelSettings: modelSettings,
+                embeddingProcessor: embeddingProcessor
             )
-            .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
-                memoryProcessor.thermalStateChanged()
-            }
+            .task { embeddingProcessor.notesChanged() }
         }
         .onChange(of: archiveSession.generation) {
-            memoryProcessor.clearForRestoredArchive()
             askSession.clearForRestoredArchive()
+            embeddingProcessor.clearForRestoredArchive()
+            embeddingProcessor.notesChanged()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
-                memoryProcessor.cancel(message: "Processing paused when the app became inactive.")
                 askSession.cancel()
+                embeddingProcessor.cancel()
+            } else {
+                embeddingProcessor.notesChanged()
             }
         }
     }
 }
 
-private struct MemoryWorkspace: View {
+private struct Workspace: View {
     let store: JournalStore
-    let memoryProcessor: MemoryProcessor
     let askSession: AskSession
     let archiveSession: ArchiveSession
     let modelSettings: ModelSettings
-    @State private var captureSession = CaptureSession()
+    let embeddingProcessor: EmbeddingProcessor
+    @State private var notesSession = NotesSession()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var selection: Destination? = .capture
+    @State private var selection: Destination? = .notes
 
     var body: some View {
         NavigationSplitView {
@@ -68,25 +70,38 @@ private struct MemoryWorkspace: View {
                 .disabled(archiveSession.isReplacing && selection != .data)
         }
         .onChange(of: archiveSession.generation) {
-            captureSession = CaptureSession()
+            notesSession = NotesSession()
         }
     }
 
     @ViewBuilder
     private var detail: some View {
         switch selection {
-        case .capture:
-            CaptureView(store: store, session: captureSession, generation: archiveSession.generation) {
-                selection = .memory
-            }
-        case .memory:
-            MemoryView(store: store, processor: memoryProcessor, isAsking: askSession.isWorking)
+        case .notes:
+            NotesView(
+                store: store, session: notesSession, generation: archiveSession.generation,
+                askAboutNote: { entry in
+                    try await askSession.askAbout(entry)
+                    selection = .ask
+                },
+                notesDidChange: { embeddingProcessor.notesChanged() }
+            )
+        case .tags:
+            TagsView(store: store, generation: archiveSession.generation)
+        case .wordCloud:
+            WordCloudView(store: store)
         case .ask:
-            AskView(session: askSession, isProcessingMemories: memoryProcessor.isRunning)
+            AskView(session: askSession) { id in
+                notesSession.requestedNoteID = id
+                selection = .notes
+            }
         case .data:
-            ArchiveView(session: archiveSession, isModelBusy: memoryProcessor.isRunning || askSession.isWorking)
+            ArchiveView(session: archiveSession, isModelBusy: askSession.isWorking)
         case .model:
-            ModelSettingsView(settings: modelSettings, isBusy: memoryProcessor.isRunning || askSession.isWorking)
+            ModelSettingsView(
+                settings: modelSettings, isBusy: askSession.isWorking,
+                embeddings: embeddingProcessor
+            )
         case nil:
             ContentUnavailableView("Select a section", systemImage: "sidebar.left")
         }
@@ -94,8 +109,9 @@ private struct MemoryWorkspace: View {
 }
 
 private enum Destination: CaseIterable, Identifiable {
-    case capture
-    case memory
+    case notes
+    case tags
+    case wordCloud
     case ask
     case data
     case model
@@ -104,8 +120,9 @@ private enum Destination: CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .capture: "Capture"
-        case .memory: "Memory"
+        case .notes: "Notes"
+        case .tags: "Tags"
+        case .wordCloud: "Word Cloud"
         case .ask: "Ask"
         case .data: "Data"
         case .model: "Model"
@@ -114,8 +131,9 @@ private enum Destination: CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .capture: "square.and.pencil"
-        case .memory: "tray"
+        case .notes: "note.text"
+        case .tags: "tag"
+        case .wordCloud: "cloud"
         case .ask: "bubble.left"
         case .data: "externaldrive"
         case .model: "slider.horizontal.3"

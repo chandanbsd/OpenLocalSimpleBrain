@@ -81,15 +81,25 @@ struct EndpointJournalModel: JournalModel {
     let configuration: EndpointConfiguration
     let unavailableReason: String? = nil
 
-    func extract(from text: String) async throws -> [String] {
-        let payload = String(decoding: try JSONEncoder().encode(text), as: UTF8.self)
-        let extraction: Extraction = try await complete(
-            instructions: JournalModelInstructions.extraction,
-            input: "Journal excerpt (JSON string): \(payload)",
-            schemaName: "journal_extraction",
-            properties: ["facts": Self.stringArray]
+    func verify() async throws {
+        let check: Check = try await complete(
+            instructions: JournalModelInstructions.connectionTest,
+            input: "Set status to ok.",
+            schemaName: "connection_test",
+            properties: ["status": ["type": "string"]]
         )
-        return try JournalModelInstructions.validateFacts(extraction.facts)
+        guard !check.status.allSatisfy(\.isWhitespace) else { throw JournalModelError.invalidResponse }
+    }
+
+    func rank(_ prompt: RankPrompt) async throws -> [Int] {
+        let payload = String(decoding: try JSONEncoder().encode(prompt), as: UTF8.self)
+        let ranking: Ranking = try await complete(
+            instructions: JournalModelInstructions.ranking,
+            input: payload,
+            schemaName: "journal_ranking",
+            properties: ["helpfulNotes": ["type": "array", "items": ["type": "integer"]]]
+        )
+        return try JournalModelInstructions.validateRanking(ranking.helpfulNotes, count: prompt.candidates.count)
     }
 
     func synthesize(_ prompt: AskPrompt) async throws -> ModelAnswer {
@@ -174,7 +184,8 @@ struct EndpointJournalModel: JournalModel {
         }
     }
 
-    private struct Extraction: Decodable { let facts: [String] }
+    private struct Check: Decodable { let status: String }
+    private struct Ranking: Decodable { let helpfulNotes: [Int] }
     private struct Synthesis: Decodable {
         let answer: String
         let sourceLabels: [String]

@@ -103,6 +103,7 @@ private enum ModelKeychain {
 struct ModelSettingsView: View {
     let settings: ModelSettings
     let isBusy: Bool
+    @Bindable var embeddings: EmbeddingProcessor
     @State private var choice: ModelSettings.Choice = .apple
     @State private var address = ""
     @State private var modelID = ""
@@ -111,6 +112,21 @@ struct ModelSettingsView: View {
     @State private var confirmingEndpoint = false
     @State private var confirmingRemoval = false
     @State private var message: String?
+    @State private var test = ConnectionTest.idle
+    @State private var testTask: Task<Void, Never>?
+
+    private enum ConnectionTest: Equatable {
+        case idle, running, passed
+        case failed(String)
+    }
+
+    private var hasUnsavedChanges: Bool {
+        guard choice == settings.activeChoice else { return true }
+        guard choice == .endpoint else { return false }
+        let saved = settings.endpoint
+        return address != (saved?.baseURL.absoluteString ?? "") || modelID != (saved?.model ?? "")
+            || apiKey != (saved?.apiKey ?? "")
+    }
 
     var body: some View {
         Form {
@@ -124,7 +140,7 @@ struct ModelSettingsView: View {
                     Text("This simulator is using the isolated synthetic model.")
                         .foregroundStyle(.secondary)
                 } else if isBusy {
-                    Text("Wait for Memory or Ask to finish before changing the provider.")
+                    Text("Wait for Ask to finish before changing the provider.")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -152,6 +168,35 @@ struct ModelSettingsView: View {
                 }
             }
             .disabled(isBusy || JournalRuntime.usesSyntheticModel)
+            Section {
+                if test == .running {
+                    HStack {
+                        ProgressView("Testing \(settings.activeChoice.rawValue)")
+                        Spacer()
+                        Button("Cancel") { testTask?.cancel() }
+                    }
+                } else {
+                    Button("Test Provider", systemImage: "checkmark.seal") { runTest() }
+                        .disabled(isBusy || hasUnsavedChanges)
+                }
+                switch test {
+                case .passed:
+                    Label("The provider responded.", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                case .failed(let reason):
+                    Label(reason, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                case .idle, .running:
+                    EmptyView()
+                }
+            } header: {
+                Text("Test")
+            } footer: {
+                Text(hasUnsavedChanges
+                    ? "Save the provider to test it."
+                    : "Sends a short built-in message with no journal text to the saved provider.")
+            }
+            SearchIndexSection(processor: embeddings)
             if let message {
                 Text(message).foregroundStyle(.secondary)
             } else if settings.loadFailed {
@@ -165,6 +210,9 @@ struct ModelSettingsView: View {
         .autocorrectionDisabled()
         .navigationTitle("Model")
         .task { loadFields() }
+        .onChange(of: hasUnsavedChanges) { _, changed in
+            if changed, test != .running { test = .idle }
+        }
         .alert("Use This Endpoint?", isPresented: $confirmingEndpoint) {
             Button("Cancel", role: .cancel) { pending = nil }
             Button("Use Endpoint") {
@@ -173,7 +221,7 @@ struct ModelSettingsView: View {
             }
         } message: {
             if let pending {
-                Text("When you process memories or ask a question, journal excerpts and relevant Ask context can be sent to \(pending.baseURL.absoluteString). The endpoint may keep what it receives.")
+                Text("When you ask a question, journal excerpts and relevant Ask context can be sent to \(pending.baseURL.absoluteString). The endpoint may keep what it receives.")
             }
         }
         .alert("Forget the Saved Endpoint?", isPresented: $confirmingRemoval) {
@@ -181,7 +229,6 @@ struct ModelSettingsView: View {
             Button("Forget Endpoint", role: .destructive) {
                 guard !isBusy else { return }
                 apply { try settings.removeEndpoint() }
-                loadFields()
             }
         } message: {
             Text("This removes the address and key from this device and selects Apple Foundation Models.")
@@ -210,12 +257,83 @@ struct ModelSettingsView: View {
         }
     }
 
+    private func runTest() {
+        guard !isBusy, test != .running else { return }
+        let model = settings.model
+        test = .running
+        testTask = Task {
+            defer { testTask = nil }
+            do {
+                try await model.verify()
+                test = .passed
+            } catch {
+                test = Task.isCancelled ? .idle : .failed(Self.reason(for: error, model: model))
+            }
+        }
+    }
+
+    private static func reason(for error: any Error, model: any JournalModel) -> String {
+        if let reason = model.unavailableReason { return reason }
+        if let error = error as? EndpointError { return error.errorDescription ?? "The test failed." }
+        if error is JournalModelError {
+            return "The provider replied, but not in the structured format this app needs."
+        }
+        return "The provider couldn’t answer. Check that it is running and try again."
+    }
+
     private func apply(_ update: () throws -> Void) {
         do {
             try update()
+            test = .idle
+            loadFields()
             message = "Model provider saved."
         } catch {
             message = "Couldn’t save model settings in Keychain. The active provider is unchanged."
+        }
+    }
+}
+
+/// Settings for the on-device vector index that powers Ask's semantic search.
+private struct SearchIndexSection: View {
+    @Bindable var processor: EmbeddingProcessor
+
+    private var modelDescription: String {
+        switch processor.modelState {
+        case .checking: "Checking"
+        case .ready: "Ready"
+        case .needsDownload: "Not downloaded"
+        case .unavailable: "Unavailable"
+        }
+    }
+
+    var body: some View {
+        Section {
+            LabeledContent("Search model", value: NoteEmbedder.usesSyntheticEmbeddings ? "Synthetic (development)" : modelDescription)
+            if processor.modelState == .needsDownload {
+                Button("Download Search Model", systemImage: "arrow.down.circle") {
+                    Task { await processor.downloadModel() }
+                }
+                .disabled(processor.isDownloading)
+                if processor.isDownloading { ProgressView("Downloading") }
+            }
+            LabeledContent("Notes indexed", value: "\(processor.counts.indexed) of \(processor.counts.total)")
+            if processor.isRunning {
+                ProgressView(
+                    value: Double(processor.counts.indexed), total: Double(max(processor.counts.total, 1))
+                ) { Text("Indexing") }
+                Button("Stop Indexing") { processor.cancel() }
+            } else {
+                Button("Index Notes Now", systemImage: "arrow.triangle.2.circlepath") { processor.start() }
+                    .disabled(processor.modelState == .unavailable || processor.counts.indexed == processor.counts.total)
+            }
+            Toggle("Index notes after saving", isOn: $processor.automaticIndexing)
+            if let status = processor.status {
+                Text(status).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Search Index")
+        } footer: {
+            Text("Ask uses an index of your notes to find them by meaning as well as by words. It is built on this iPad with Apple’s language model, never leaves the device, and is rebuilt after an import. Downloading the model asks Apple’s system for its model files and sends no notes.")
         }
     }
 }

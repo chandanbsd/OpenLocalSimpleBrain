@@ -43,7 +43,7 @@ extension JournalStore {
 
     func wordCloudSnapshot() throws -> WordCloudSnapshot {
         let statement = try database().prepare("""
-            SELECT id, substr(body, 1, 12000), created_at, capture_time_zone, updated_at, revision
+            SELECT id, substr(body, 1, 12000), created_at, capture_time_zone, updated_at, revision, title, tag_id
             FROM entries ORDER BY created_at DESC, id ASC LIMIT 501
             """)
         var entries: [WordCloudEntry] = []
@@ -58,7 +58,8 @@ extension JournalStore {
             }
             entries.append(WordCloudEntry(
                 id: entry.id, revision: entry.revision, createdAt: entry.createdAt,
-                preview: String(entry.text.prefix(160)), words: words
+                preview: entry.text.contains(where: { !$0.isWhitespace }) ? String(entry.text.prefix(160)) : entry.headline,
+                words: words
             ))
         }
         let hasMoreEntries = entries.count == 500 ? try statement.next() : false
@@ -83,7 +84,6 @@ extension JournalStore {
 }
 
 struct WordCloudView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let store: JournalStore
     @State private var snapshot: WordCloudSnapshot?
@@ -92,63 +92,62 @@ struct WordCloudView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            Group {
-                if let snapshot {
-                    if snapshot.terms.isEmpty {
-                        ContentUnavailableView(
-                            "No Words Yet", systemImage: "textformat",
-                            description: Text("Save an entry with a few words to explore.")
-                        )
-                    } else {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 16) {
-                                LazyVGrid(columns: [
-                                    GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 220 : 115))
-                                ], spacing: 10) {
-                                    ForEach(snapshot.terms) { term in
-                                        Button {
-                                            path.append(term.word)
-                                        } label: {
-                                            Text(term.word)
-                                                .font(font(for: term, maximum: snapshot.terms.first?.entryCount ?? 1))
-                                                .lineLimit(2)
-                                                .frame(maxWidth: .infinity, minHeight: 44)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        .accessibilityValue(term.entryCount == 1 ? "1 entry" : "\(term.entryCount) entries")
+            content
+        }
+    }
+
+    private var content: some View {
+        Group {
+            if let snapshot {
+                if snapshot.terms.isEmpty {
+                    ContentUnavailableView(
+                        "No Words Yet", systemImage: "textformat",
+                        description: Text("Save a note with a few words to explore.")
+                    )
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            LazyVGrid(columns: [
+                                GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 220 : 115))
+                            ], spacing: 10) {
+                                ForEach(snapshot.terms) { term in
+                                    Button {
+                                        path.append(term.word)
+                                    } label: {
+                                        Text(term.word)
+                                            .font(font(for: term, maximum: snapshot.terms.first?.entryCount ?? 1))
+                                            .lineLimit(2)
+                                            .frame(maxWidth: .infinity, minHeight: 44)
                                     }
-                                }
-                                Text("Tap a word to see words that appear with it and open the original entries.")
-                                    .foregroundStyle(.secondary)
-                                if snapshot.limitedToRecentEntries {
-                                    Text("The cloud uses your 500 most recent entries.")
-                                        .foregroundStyle(.secondary)
+                                    .buttonStyle(.bordered)
+                                    .accessibilityValue(term.entryCount == 1 ? "1 note" : "\(term.entryCount) notes")
                                 }
                             }
-                            .padding()
+                            Text("Tap a word to see words that appear with it and open the original notes.")
+                                .foregroundStyle(.secondary)
+                            if snapshot.limitedToRecentEntries {
+                                Text("The cloud uses your 500 most recent notes.")
+                                    .foregroundStyle(.secondary)
+                            }
                         }
-                        .navigationDestination(for: String.self) { word in
-                            WordConnectionsView(store: store, word: word, snapshot: snapshot)
-                        }
+                        .padding()
                     }
-                } else if failed {
-                    ContentUnavailableView {
-                        Label("Can’t Open Word Cloud", systemImage: "exclamationmark.triangle")
-                    } actions: {
-                        Button("Retry") { Task { await load() } }
+                    .navigationDestination(for: String.self) { word in
+                        WordConnectionsView(store: store, word: word, snapshot: snapshot)
                     }
-                } else {
-                    ProgressView("Reading entries")
                 }
-            }
-            .navigationTitle("Word Cloud")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+            } else if failed {
+                ContentUnavailableView {
+                    Label("Can’t Open Word Cloud", systemImage: "exclamationmark.triangle")
+                } actions: {
+                    Button("Retry") { Task { await load() } }
                 }
+            } else {
+                ProgressView("Reading notes")
             }
-            .task { await load() }
         }
+        .navigationTitle("Word Cloud")
+        .task { await load() }
     }
 
     private func load() async {
@@ -190,7 +189,7 @@ private struct WordConnectionsView: View {
                         .accessibilityValue(term.entryCount == 1 ? "1 shared entry" : "\(term.entryCount) shared entries")
                     }
                 }
-                Section("Original Entries") {
+                Section("Original Notes") {
                     ForEach(connections.entries) { entry in
                         Button {
                             Task { await open(entry) }
@@ -202,7 +201,10 @@ private struct WordConnectionsView: View {
                                     .foregroundStyle(.secondary)
                             }
                             .foregroundStyle(.primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                     }
                 }
             } else {
@@ -212,10 +214,10 @@ private struct WordConnectionsView: View {
         .navigationTitle(word)
         .task { connections = try? await store.wordCloudConnections(to: word, in: snapshot) }
         .sheet(item: $selectedEntry) { OriginalEntryView(entry: $0) }
-        .alert("Entry Unavailable", isPresented: $sourceUnavailable) {
+        .alert("Note Unavailable", isPresented: $sourceUnavailable) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("The entry may have changed. Reopen Word Cloud to refresh it.")
+            Text("The note may have changed. Reopen Word Cloud to refresh it.")
         }
     }
 

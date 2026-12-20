@@ -1,3 +1,4 @@
+import Foundation
 import SQLite3
 
 enum StorageError: Error {
@@ -6,6 +7,10 @@ enum StorageError: Error {
     case unsupportedVersion(Int64)
     case changedEntry
     case blankText
+    case duplicateTag
+    case invalidTitle
+    case invalidTagName
+    case invalidChannelName
 }
 
 final class SQLiteDatabase {
@@ -73,6 +78,23 @@ final class SQLiteStatement {
         guard result == SQLITE_OK else { throw StorageError.sqlite(result) }
     }
 
+    func bind(_ value: String?, nullAt index: Int32) throws {
+        guard let value else {
+            let result = sqlite3_bind_null(handle, index)
+            guard result == SQLITE_OK else { throw StorageError.sqlite(result) }
+            return
+        }
+        try bind(value, at: index)
+    }
+
+    func bind(_ value: Data, at index: Int32) throws {
+        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+        let result = value.withUnsafeBytes { bytes in
+            sqlite3_bind_blob64(handle, index, bytes.baseAddress, UInt64(value.count), transient)
+        }
+        guard result == SQLITE_OK else { throw StorageError.sqlite(result) }
+    }
+
     func bind(_ value: Int64, at index: Int32) throws {
         let result = sqlite3_bind_int64(handle, index, value)
         guard result == SQLITE_OK else { throw StorageError.sqlite(result) }
@@ -98,6 +120,15 @@ final class SQLiteStatement {
         }
         let length = Int(sqlite3_column_bytes(handle, index))
         return String(decoding: UnsafeBufferPointer(start: bytes, count: length), as: UTF8.self)
+    }
+
+    func blob(at index: Int32) throws -> Data {
+        guard let bytes = sqlite3_column_blob(handle, index) else { throw StorageError.corruptRecord }
+        return Data(bytes: bytes, count: Int(sqlite3_column_bytes(handle, index)))
+    }
+
+    func optionalText(at index: Int32) throws -> String? {
+        sqlite3_column_type(handle, index) == SQLITE_NULL ? nil : try text(at: index)
     }
 
     func integer(at index: Int32) -> Int64 {

@@ -42,6 +42,8 @@ struct QuestionBubble: View {
 /// An answer with its sources, which expand to show the part of each note that was used.
 struct AnswerBubble: View {
     let turn: AskTurn
+    /// Called once the sources have finished opening, when the bubble has its full height.
+    let onShowSources: () -> Void
     @State private var isShowingSources = false
 
     var body: some View {
@@ -49,7 +51,7 @@ struct AnswerBubble: View {
             Text(turn.answer)
                 .textSelection(.enabled)
             if !turn.citations.isEmpty {
-                DisclosureGroup(isExpanded: $isShowingSources) {
+                DisclosureGroup(isExpanded: sourcesBinding) {
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(turn.citations, id: \.self) { SourceCard(citation: $0) }
                     }
@@ -61,6 +63,18 @@ struct AnswerBubble: View {
                     )
                     .font(.subheadline.weight(.medium))
                 }
+            }
+        }
+    }
+}
+
+private extension AnswerBubble {
+    var sourcesBinding: Binding<Bool> {
+        Binding { isShowingSources } set: { isOpening in
+            withAnimation {
+                isShowingSources = isOpening
+            } completion: {
+                if isOpening { onShowSources() }
             }
         }
     }

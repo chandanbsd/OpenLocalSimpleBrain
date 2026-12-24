@@ -230,9 +230,8 @@ private struct SearchIndexSection: View {
                     "Indexing", value: Double(indexer.counts.indexed), total: Double(max(indexer.counts.total, 1))
                 )
                 Button("Stop Indexing") { indexer.stop() }
-            } else {
+            } else if !indexer.isComplete, [.ready, .failed].contains(indexer.modelState) {
                 Button("Index Notes Now", systemImage: "arrow.triangle.2.circlepath") { indexer.run() }
-                    .disabled(![.ready, .failed].contains(indexer.modelState) || indexer.isComplete)
             }
             Toggle("Index notes after saving", isOn: $indexer.automaticIndexing)
             if let status = indexer.status {

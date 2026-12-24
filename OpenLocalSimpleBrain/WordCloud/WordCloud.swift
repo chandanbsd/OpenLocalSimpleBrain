@@ -39,7 +39,7 @@ struct WordCloud: Sendable {
             )
         }
         return WordCloud(
-            terms: rank(sources, limit: 48), sources: sources, isLimited: entries.count > maximumNotes
+            terms: rank(sources, limit: 48, enough: 12), sources: sources, isLimited: entries.count > maximumNotes
         )
     }
 
@@ -49,14 +49,20 @@ struct WordCloud: Sendable {
 
     /// The words that share the most notes with `word`.
     func terms(relatedTo word: String) -> [Term] {
-        Self.rank(sources(containing: word), excluding: word, limit: 20)
+        Self.rank(sources(containing: word), excluding: word, limit: 12, enough: 4)
     }
 
-    private static func rank(_ sources: [Source], excluding excluded: String? = nil, limit: Int) -> [Term] {
+    /// The words in the most notes. Words from a single note are all tied, so once `enough` words recur the
+    /// rest would only add an arbitrary few and are left out.
+    private static func rank(
+        _ sources: [Source], excluding excluded: String? = nil, limit: Int, enough: Int
+    ) -> [Term] {
         var counts: [String: Int] = [:]
         for word in sources.lazy.flatMap(\.words) where word != excluded { counts[word, default: 0] += 1 }
-        return counts.sorted { ($1.value, $0.key) < ($0.value, $1.key) }
+        let terms = counts.sorted { ($1.value, $0.key) < ($0.value, $1.key) }
             .prefix(limit)
             .map { Term(word: $0.key, noteCount: $0.value) }
+        let recurring = terms.filter { $0.noteCount > 1 }
+        return recurring.count >= enough ? recurring : terms
     }
 }

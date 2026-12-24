@@ -17,7 +17,10 @@ struct ConversationView: View {
             ScrollView {
                 LazyVStack(spacing: 16) {
                     header
-                    conversation
+                    conversation { turn in
+                        // Without an anchor this scrolls only as far as needed to show the whole answer.
+                        withAnimation { proxy.scrollTo(turn.id) }
+                    }
                     Color.clear.frame(height: 1).id(Self.bottom)
                 }
                 .padding()
@@ -90,7 +93,7 @@ struct ConversationView: View {
     }
 
     @ViewBuilder
-    private var conversation: some View {
+    private func conversation(onShowSources: @escaping (AskTurn) -> Void) -> some View {
         switch session.historyState {
         case .failed:
             LoadFailureView(title: "Can’t Open Conversation") { await session.loadHistory() }
@@ -106,7 +109,8 @@ struct ConversationView: View {
         case .loaded:
             ForEach(session.history) { turn in
                 QuestionBubble(text: turn.question, date: turn.createdAt)
-                AnswerBubble(turn: turn)
+                AnswerBubble(turn: turn) { onShowSources(turn) }
+                    .id(turn.id)
             }
         }
         if let question = session.pendingQuestion {

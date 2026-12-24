@@ -42,7 +42,9 @@ extension JournalStore {
     }
 
     static func insert(_ turn: AskTurn, into database: SQLiteDatabase) throws {
-        let citations = String(decoding: try JSONEncoder().encode(turn.citations), as: UTF8.self)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let citations = String(decoding: try encoder.encode(turn.citations), as: UTF8.self)
         try database.run("""
             INSERT INTO ask_turns (id, question, answer, created_at, citations, channel_id)
             VALUES (?, ?, ?, ?, ?, ?)

@@ -43,8 +43,14 @@ struct TagsView: View {
                     }
                 }
                 .accessibilityValue(count.noteCount)
-                .swipeActions { actions(for: tag) }
-                .contextMenu { actions(for: tag) }
+                .swipeActions {
+                    deleteButton(for: tag)
+                    renameButton(for: tag)
+                }
+                .contextMenu {
+                    renameButton(for: tag)
+                    deleteButton(for: tag)
+                }
             }
             .overlay {
                 if app.library.tags.isEmpty {
@@ -58,11 +64,13 @@ struct TagsView: View {
         }
     }
 
-    @ViewBuilder
-    private func actions(for tag: JournalTag) -> some View {
-        Button("Delete", systemImage: "trash", role: .destructive) { tagToDelete = tag }
+    private func renameButton(for tag: JournalTag) -> some View {
         Button("Rename", systemImage: "pencil") { prompt = .rename(tag) }
             .tint(.accentColor)
+    }
+
+    private func deleteButton(for tag: JournalTag) -> some View {
+        Button("Delete", systemImage: "trash", role: .destructive) { tagToDelete = tag }
     }
 
     private func delete(_ tag: JournalTag) {

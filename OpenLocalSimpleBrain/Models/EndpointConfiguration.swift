@@ -71,6 +71,7 @@ enum EndpointError: LocalizedError {
         case .status(401), .status(403): "The model endpoint rejected access. Check your API key."
         case .status(404): "The endpoint couldn’t find the API route or model. Check the base URL and model ID."
         case .status(429): "The model endpoint is rate limited. Try again later."
+        case .status(500...): "The model endpoint had a problem. Try again."
         case .status(let code): "The model endpoint returned HTTP \(code). Check that it supports structured chat completions."
         }
     }

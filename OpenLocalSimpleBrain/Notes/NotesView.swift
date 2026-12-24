@@ -45,8 +45,14 @@ struct NotesView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the note")
-                .swipeActions { actions(for: entry) }
-                .contextMenu { actions(for: entry) }
+                .swipeActions {
+                    deleteButton(for: entry)
+                    askButton(for: entry)
+                }
+                .contextMenu {
+                    askButton(for: entry)
+                    deleteButton(for: entry)
+                }
             }
             .overlay { emptyState }
             .floatingButton("New Note", systemImage: "square.and.pencil") { app.composeNote() }
@@ -86,11 +92,13 @@ struct NotesView: View {
         }
     }
 
-    @ViewBuilder
-    private func actions(for entry: JournalEntry) -> some View {
-        Button("Delete", systemImage: "trash", role: .destructive) { entryToDelete = entry }
-        Button("Ask", systemImage: "sparkles") { ask(about: entry) }
+    private func askButton(for entry: JournalEntry) -> some View {
+        Button("Ask About This Note", systemImage: "sparkles") { ask(about: entry) }
             .tint(.accentColor)
+    }
+
+    private func deleteButton(for entry: JournalEntry) -> some View {
+        Button("Delete", systemImage: "trash", role: .destructive) { entryToDelete = entry }
     }
 
     private func applyFilter() async {

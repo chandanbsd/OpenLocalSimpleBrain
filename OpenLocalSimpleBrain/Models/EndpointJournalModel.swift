@@ -47,9 +47,14 @@ struct EndpointJournalModel: JournalModel {
     private func complete<Response: Decodable>(
         _ input: String, instructions: String, schema: Schema
     ) async throws -> Response {
+        // Local models held to a schema can emit endless whitespace unless they are also told to write JSON.
+        let format = "Reply with one compact JSON object with the keys \(schema.keys.joined(separator: ", "))."
         var chat = ChatRequest(
             model: configuration.model,
-            messages: [.init(role: "system", content: instructions), .init(role: "user", content: input)],
+            messages: [
+                .init(role: "system", content: instructions + "\n" + format),
+                .init(role: "user", content: input)
+            ],
             responseFormat: .init(jsonSchema: schema), maxTokens: Self.maximumResponseTokens
         )
         var (status, body) = try await send(chat)
@@ -79,7 +84,10 @@ struct EndpointJournalModel: JournalModel {
         if !configuration.apiKey.isEmpty {
             request.setValue("Bearer \(configuration.apiKey)", forHTTPHeaderField: "Authorization")
         }
-        request.httpBody = try JSONEncoder().encode(chat)
+        // Models write properties in schema order, so keep that the same for every request.
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        request.httpBody = try encoder.encode(chat)
 
         let options = URLSessionConfiguration.ephemeral
         options.httpShouldSetCookies = false
@@ -182,6 +190,8 @@ private struct Schema: Encodable {
     private let name: String
     private let strict = true
     private let schema: Object
+
+    var keys: [String] { schema.required }
 
     init(name: String, properties: [String: Property]) {
         self.name = name

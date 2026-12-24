@@ -57,7 +57,7 @@ struct ArchiveView: View {
         }
         .fileExporter(
             isPresented: $isExporting, document: document, contentType: .json,
-            defaultFilename: "\(AppModel.name) \(Date.now.formatted(.iso8601.year().month().day()))"
+            defaultFilename: "\(AppModel.name) \(Self.today)"
         ) { result in
             document = nil
             session.message = switch result {
@@ -71,6 +71,11 @@ struct ArchiveView: View {
             case .failure: session.message = "Couldn’t open the selected file. Your journal is unchanged."
             }
         }
+    }
+
+    /// The local date as 2026-01-31, so that archives sort by age.
+    private static var today: String {
+        Date.now.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
     }
 
     private func export() {

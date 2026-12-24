@@ -18,8 +18,12 @@ struct ConversationView: View {
                 LazyVStack(spacing: 16) {
                     header
                     conversation { turn in
-                        // Without an anchor this scrolls only as far as needed to show the whole answer.
-                        withAnimation { proxy.scrollTo(turn.id) }
+                        if turn.id == session.history.last?.id {
+                            scrollToBottom(proxy)
+                        } else {
+                            // Without an anchor this scrolls only as far as needed to show the whole answer.
+                            withAnimation { proxy.scrollTo(turn.id) }
+                        }
                     }
                     Color.clear.frame(height: 1).id(Self.bottom)
                 }

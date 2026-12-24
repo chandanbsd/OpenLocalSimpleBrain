@@ -1,11 +1,13 @@
-# OpenLocalSimpleBrain
+# A Simple Local Brain
 ## Product vision, MVP requirements & technical architecture
 
-**Version:** 0.11.2 · **Date:** 2026-12-08 · **Status:** First TestFlight build uploaded
+**Version:** 0.16.0 · **Date:** 2026-12-23 · **Status:** Launch candidate, app version 1.0.0
 
 **Audience:** Project owner, human contributors and Codex. **Canonical source:** this Markdown document. Companion: [AGENTS.md](AGENTS.md).
 
 This document consolidates the discovery discussions. Use visual iPad Simulator verification during feature development and track reference-device evidence separately. The owner authorized continuing through the MVP in autopilot, documenting assumptions and deviations in the relevant stacked pull requests and deferring owner review to the complete stack.
+
+> **Update 0.16.0 — launch audit (ADRs 034–040).** The app is named A Simple Local Brain. The repository, project and bundle identifier keep the original name. The source was reorganized around one app model and one note library, notes gained search and draft recovery, titles became searchable, and the app carries its privacy policy. Older passages that conflict with this update are design history.
 
 > **Update 0.15.0 — memories removed (ADR 033).** The app no longer extracts, stores or shows derived memories, and the Memory section and processing checkpoints are gone. Ask finds notes with keyword and on-device vector search and cites the notes' own text. Sections and requirements below that describe consolidation, the Memory view, derived memories or processing state are kept as design history and are superseded unless they are marked current.
 
@@ -107,15 +109,15 @@ Native modular design preserves understandable contracts, not speculative cross-
 
 Notes holds the original entries, Tags groups them by user-created labels, Word Cloud explores words across notes, and Ask holds conversations in channels with their evidence. The native sidebar lists these destinations in that order, plus Data for archives and Model for provider settings.
 
-Notes lists saved notes (title or opening text, a preview, date and tag). A floating pencil button at the bottom right opens a full-screen editor with an optional title, an optional tag menu and a text area with room for long notes. A note needs a title or some text. Tapping a saved note opens the same full-screen editor, with confirmed deletion. Cancel on a modified editor asks before discarding, and the sheet cannot be dismissed by gesture while modified.
+Notes lists saved notes (title or opening text, a preview, date and tag). A search field filters by words in titles and text, and a filter menu narrows the list to one tag or to untagged notes. Swiping or holding a note offers Ask and Delete. A floating pencil button at the bottom right opens a full-screen editor with an optional title, an optional tag menu and a text area with room for long notes. A note needs a title or some text. Tapping a saved note opens the same full-screen editor, with confirmed deletion. Cancel on a modified editor asks before discarding. Every section opens notes in this same editor, over whatever is on screen, so closing it returns to where the user was. A tag can be created from the editor. If the app closes with unsaved content, the next launch reopens the editor with it.
 
-Ask lists a built-in General channel, which asks across every note, and the user's own channels. A new channel has a name and, optionally, a chosen set of notes. A channel limited to chosen notes only ever retrieves from them, and it still offers those notes to the model when no question word matches. If every chosen note is later deleted the channel says so and asks the user to choose notes. It never widens to all notes. A conversation reads like a chat. Questions sit on the right and answers on the left. Each answer has a Sources accordion. Expanded, it shows the saved excerpt of every note that supported the answer, with an Open Note action that opens that note in Notes. A source whose note was edited after the answer says so, and a deleted note says it was deleted. Search remains a model-free button in the composer, and its results appear as a left-hand message. Each saved note has an Ask button in its editor that creates a new channel limited to that note and opens it. Channels can be renamed, re-scoped and deleted, and deleting a channel deletes its conversation but not its notes.
+Ask lists a built-in General channel, which asks across every note, and the user's own channels. A new channel has a name and, optionally, a chosen set of notes. A channel limited to chosen notes only ever retrieves from them, and it still offers those notes to the model when no question word matches. If every chosen note is later deleted the channel says so and asks the user to choose notes. It never widens to all notes. A conversation reads like a chat. Questions sit on the right and answers on the left. Each answer has a Sources accordion. Expanded, it shows the saved excerpt of every note that supported the answer, with an Open Note action that opens the note over the conversation. A source whose note was edited after the answer says so, and a deleted note says it was deleted. Search remains a model-free button in the composer, and its results appear as a left-hand message. Each saved note has an Ask button in its editor that creates a new channel limited to that note and opens it. Channels can be renamed, re-scoped and deleted, and deleting a channel deletes its conversation but not its notes. Any conversation, General included, can be cleared after confirmation. Sending empties the composer. If the question fails or is stopped, its text returns to the composer.
 
 Ask finds notes in three steps. Keyword search and similarity search over an on-device vector index each rank the notes, and the two rankings are merged into up to ten candidates. The model then picks which candidates actually help, and answers from only those, citing verbatim passages. Short candidate lists are filled with recent notes, or the chosen notes of a limited channel, so the model can judge them. If the model picks none, the reply says no note answers the question and cites nothing. Model > Search Index shows whether Apple's search model is available, offers an explicit download button, shows how many notes are indexed, and has a toggle for indexing notes after they are saved plus a manual Index Notes Now button.
 
-Tags lets the user create tags (names are unique ignoring case and diacritics, up to 64 bytes) and shows each tag with its note count. A tag opens the notes using it and the memories extracted from those notes, including stale ones, labeled as such. Deleting a tag, after confirmation, leaves its notes untagged. Tags are labels the user assigns. The app never assigns or infers them.
+Tags lets the user create tags (names are unique ignoring case and diacritics, up to 64 bytes) and shows each tag with its note count. A tag opens the notes using it. Tags can be renamed. Deleting a tag, after confirmation, leaves its notes untagged. Tags are labels the user assigns. The app never assigns or infers them.
 
-Word Cloud is its own sidebar destination and shows a grid of native SwiftUI word controls sized by entry frequency. Selecting a word shows related words ranked by how many entries contain both terms, and the original entries containing the selected word. A related word opens its own connections. Entry links reopen the exact saved revision in the shared read-only original view. The cloud is computed locally when opened, using up to the last 500 entries and up to 12,000 characters and 256 candidate terms per entry. It filters common English filler words and numeric-only tokens. These relationships reflect co-occurrence, and languages without whitespace boundaries need further evaluation. The cloud works before memory extraction and requires no model, network, archive or schema changes.
+Word Cloud is its own sidebar destination and shows native SwiftUI word controls in centred rows, in alphabetical order, sized by entry frequency. Titles count as part of a note. Once enough words recur, words found in only one note are left out. Selecting a word shows related words ranked by how many entries contain both terms, and the original entries containing the selected word. A related word opens its own connections. A note opens in the editor if it is still the revision the cloud read. The cloud is computed locally when opened, using up to the last 500 entries and up to 12,000 characters and 256 candidate terms per entry. It filters common English filler words and numeric-only tokens. These relationships reflect co-occurrence, and languages without whitespace boundaries need further evaluation. The cloud works before memory extraction and requires no model, network, archive or schema changes.
 
 ```mermaid
 flowchart LR
@@ -165,11 +167,11 @@ sequenceDiagram
  Note over UI,S: No inference on capture
 ```
 
-Save acknowledgment follows durable commit. Preserve accepted text exactly. A note needs a non-blank title or at least one non-whitespace character of text. Failed saves keep the full-screen editor open with the draft for retry. The editor is modal, so a draft lives only while the editor is open and a modified editor asks before discarding. Capture timestamp and time zone support later local analysis without analytics instrumentation.
+Save acknowledgment follows durable commit. Preserve accepted text exactly. A note needs a non-blank title or at least one non-whitespace character of text. Failed saves keep the full-screen editor open with the draft for retry. While the editor is open, unsaved content is written to a single draft record a second after typing pauses and when the app stops being active. Saving clears it in the same transaction, and discarding deletes it. Capture timestamp and time zone support later local analysis without analytics instrumentation.
 
 ### Search index
 
-The app keeps a derived vector index of the notes, built on device with Apple's contextual embedding. With the Index notes after saving toggle on, a changed note is indexed shortly after it is saved while the app is active. The Index Notes Now button does the same work on demand, and an import triggers a rebuild. Indexing never sends text anywhere, can be stopped, and pauses when the app becomes inactive. A note's vectors are valid only while its revision and update time are unchanged, so an edited note is not matched by vector until it is indexed again. Keyword search always sees current text immediately.
+The app keeps a derived vector index of the notes, built on device with Apple's contextual embedding. With the Index notes after saving toggle on, a changed note is indexed shortly after it is saved while the app is active. The Index Notes Now button does the same work on demand, and an import triggers a rebuild. Indexing never sends text anywhere, can be stopped, and pauses when the app becomes inactive or the iPad is hot. A question keeps running while the app is inactive, because a system alert such as the local network prompt also makes it inactive, and stops in the background. A note's vectors are valid only while its revision and update time are unchanged, so an edited note is not matched by vector until it is indexed again. Keyword search always sees current text immediately.
 
 ### Editing and deletion
 
@@ -268,6 +270,7 @@ Proposed logical schema (not SQL DDL):
 |---|---|
 | Entry | Stable UUID, text (may be empty when a title exists), optional title, optional tag ID, createdAt, captureTimeZone, updatedAt, revision; current text authoritative |
 | Passage vector | Derived and rebuildable: entry ID, revision, ordinal, verbatim passage text, embedding model identity and revision, float32 vector. An entry's vectors are valid only while its revision and updatedAt match its embedding record |
+| Draft | At most one: the unsaved title, text and tag in the editor, and the note being edited if any. Removed by saving, discarding, deleting that note or importing. Not in archives |
 | Tag | Stable UUID, name unique by case- and diacritic-insensitive key, createdAt; deleting a tag untags its entries |
 | Ask turn | Proposed stable UUID, question, synthesis, timestamps, optional channel ID (none means General) and source citations. A citation holds an entry ID, a revision and, for new answers, the verbatim excerpt shown to the model |
 | Channel | Stable UUID, name, createdAt, and either no scope or a set of entry IDs. Deleting an entry removes it from channel scopes, and deleting a channel deletes its turns |
@@ -335,7 +338,7 @@ Threat boundaries: OS compromise, unlocked-device access, keyboard providers, us
 Manual unencrypted export and full replacement import live in the Data destination. After acknowledging the export warning, the user can choose any destination offered by the system file picker, including iCloud Drive and other configured Files providers. The app imposes no destination restrictions and performs no automatic transfers or sync.
 
 ```text
-OpenLocalSimpleBrain-backup.json
+A Simple Local Brain 2026-12-23.json
   format       "OpenLocalSimpleBrain"
   version      1
   exportedAt   Seconds since 2001-01-01T00:00:00Z
@@ -399,6 +402,10 @@ All requirements below are proposed formalizations of accepted scope unless mark
 | FR-004 | Explicit consolidation | Removed in 0.15.0 (ADR 033). Indexing is the only derived work. It is local computation behind a user toggle and a manual action (ADR 032) |
 | FR-005 | Automatic persistence | Removed in 0.15.0 with memories |
 | FR-006 | Visibility | Removed in 0.15.0 with memories. Every answer's sources are visible and open the original note |
+| FR-028 | Find notes | Notes can be searched by any words in their titles and text, in any language, and filtered by tag, without a model or the search index |
+| FR-029 | Draft recovery | Unsaved editor content survives the app being closed and is offered again at the next launch |
+| FR-030 | Clear a conversation | The user can delete every turn of a channel, General included, after confirmation. Notes are unaffected |
+| FR-031 | Privacy policy | The app shows its privacy policy without a network connection. `PRIVACY.md` publishes the same text |
 | FR-007 | Original editing | Edited text persists. Ask uses current text and excludes superseded sources from follow-up context |
 | FR-008 | Original deletion | Deleted source content and dependent retrieval data no longer appear in new Ask results. Saved Ask history remains visible |
 | FR-009 | Read-only memories | Removed in 0.15.0 with memories |
@@ -413,10 +420,10 @@ All requirements below are proposed formalizations of accepted scope unless mark
 | FR-018 | Ask history and follow-ups | Questions and answers survive relaunch and source edits or deletions. Follow-ups use eligible prior context and cite current evidence |
 | FR-019 | Model provider | Apple Foundation Models is the default. Users can opt into a compatible endpoint using a base URL, model ID and optional key. |
 | FR-020 | Word Cloud | The Word Cloud sidebar section opens a native, locally computed word cloud. Selecting terms shows co-occurrences and linked originals, including entries that have never been processed. |
-| FR-021 | Notes and tags | A floating button opens a full-screen note editor with an optional title, optional text and an optional tag. Tags are created and deleted in their own section, which lists each tag's notes and memories. Changing only a title or tag keeps memories valid. Changing text starts a new revision. |
+| FR-021 | Notes and tags | A floating button opens a full-screen note editor with an optional title, optional text and an optional tag. Tags are created and deleted in their own section, which lists each tag's notes, and can be renamed. Changing only a title or tag keeps the revision. Changing text starts a new one. |
 | FR-022 | Model test | Model can test the saved provider with a fixed message containing no journal text and reports success or a specific failure. Unsaved changes must be saved before testing. |
 | FR-023 | Ask channels | Ask has a General channel and user-created channels. A channel limited to notes retrieves only from them. Conversations persist per channel and survive relaunch, export and import. |
-| FR-024 | Conversation view | Questions appear on the right and answers on the left. An answer's sources expand to saved excerpts, and each opens the original note in Notes. |
+| FR-024 | Conversation view | Questions appear on the right and answers on the left. An answer's sources expand to saved excerpts, and each opens the original note over the conversation. |
 | FR-025 | Ask from a note | A note's editor has an Ask button that creates a channel limited to that note and opens it. |
 | FR-026 | Semantic Ask | Ask retrieves with keyword and vector similarity, lets the model re-rank candidates, answers from the chosen notes with verbatim passages, and never fabricates sources. Without a usable search model it degrades to keyword search and model re-ranking. |
 | FR-027 | Search index | Notes are embedded on device with Apple's contextual embedding. The user can toggle indexing after save, run it manually, and download the system model explicitly. Nothing is sent anywhere. The index is excluded from archives and rebuilt after import. |
@@ -591,6 +598,39 @@ The review covers the five sidebar destinations, Word Cloud, entry and source sh
 - Removed the Memory destination and its processor, the model's extraction method for Apple, endpoint and synthetic providers, memory sections in Tags, the Review Pending Memories shortcut, and busy states that waited on memory processing. Schema version 7 drops `memories` and `processing` and deletes memory rows from the search index.
 - Simulator: iPad Air 13-inch (M4) and iPad Air 11-inch (M4), iPadOS 27.3. Both populated databases migrated to version 7 with notes and Ask history intact, no memory tables, and no memory search rows. The sidebar showed Notes, Tags, Word Cloud, Ask, Data and Model. Not verified: archive export and import after the change, importing an archive made before it, and the Ask section after the migration on the first simulator.
 
+### Launch audit, 2026-12-23
+
+**Findings and fixes**
+
+| Finding | Resolution |
+|---|---|
+| The privacy manifest omitted `UserDefaults`, a required-reason API the app uses | Declared with reason CA92.1 |
+| The app had no privacy policy inside it, which App Review Guideline 5.1.1(i) asks for | About section and `PRIVACY.md` |
+| Opening another channel during a question left its conversation loading forever | A request is abandoned by identity, so the new channel loads at once |
+| The local network prompt made the app inactive, which cancelled the request that caused it | Questions stop in the background, not when inactive |
+| Indexing did not restart if it was stopped just before an import or before becoming active, and 50 unsupported notes hid all older ones | One pass over all pending notes, with a repeat when asked during a run |
+| Ask on a note with a long Japanese title failed on the name's byte limit | Names are cut to bytes at character boundaries |
+| Small local models answered with a bare label, or generated whitespace until the server gave up | Label-only answers are rejected, stray labels are removed, and endpoints are told to write JSON |
+| Endpoints that accept only `max_completion_tokens` failed | One retry with that name when the server asks for it |
+| An unreachable endpoint was tried twice, up to 90 seconds each | The request stops at the first connection failure |
+| Opened sources of the newest answer stayed hidden behind the composer | The answer scrolls into view |
+| Titles were not searchable, notes had no search, tags could not be renamed, General could not be cleared, and unsaved text was lost with the app | FR-021 and FR-028 to FR-030 |
+
+**Observed.** iPad Pro 13-inch (M5) simulator, iPadOS 27.2, Debug build, software keyboard, synthetic text only.
+
+- Upgrade: the previous build restored a 24-note archive and saved an answer. Installing this build over it migrated schema 7 to 8. Notes were byte-identical by hash, the integrity check passed, and history, the channel and the saved endpoint remained.
+- Notes: create, edit, dirty Cancel with both choices, delete, search with two words, the tag filter, a draft recovered after the process was killed, and Return moving from title to text.
+- Tags: create, refuse a duplicate in different case, create from the editor, rename, and delete with a note.
+- Ask: answers with sources, no sources for a question the notes cannot answer, Stop, switching channels during a question, an edited source marked as edited, clearing, an unreachable server, and Ask on a note.
+- Data: export, restore with identical records, cancelled restore, a damaged archive refused, and an archive with `memories` arrays restored. With `-UseSyntheticEmbeddings`, the index was rebuilt after the restore.
+- Model: approve, forget and test an endpoint. A mock server confirmed the `max_completion_tokens` retry.
+- Layout: dark appearance, landscape, the largest text size, and a window 375 points wide.
+- A Release archive for iPadOS devices built without warnings from the app's code, and contained the unchanged bundle identifier, the new name, the privacy manifest and no synthetic model.
+
+**Model used.** This Mac starts from an external drive and has no Apple model, so every answer came from Gemma 3 4B in Ollama. Most were accurate. One mixed an unrelated note into its answer and wrote “I” for the user. The sources made the error easy to see. The answer prompt was tuned against this model only.
+
+**Not verified.** Apple Foundation Models with the new prompt, the search model and its download, any physical iPad, the local network prompt, a hosted endpoint, VoiceOver, hardware keyboard shortcuts, the pause when the iPad is hot, and journals beyond a few dozen notes.
+
 ## 18. Definition of Done and code review
 
 A slice is ready for end review when the implementation is readable and idiomatic, ownership and concurrency are clear, dependencies justified, errors recoverable, applicable workflows reviewed visually in iPad Simulator, privacy and data integrity preserved, accessibility and HIG considered, documentation updated, and compiler warnings resolved or explained. Record each unmet or unverified acceptance criterion. The owner reviews the complete stack before merge. Keep diffs focused.
@@ -633,6 +673,13 @@ A slice is ready for end review when the implementation is readable and idiomati
 | 031 | Implemented, pending end review | Retrieve by merging keyword and vector rankings, then have the active model re-rank the top ten and answer from its picks. Supersedes the nearby-note retrieval in ADR 021. |
 | 032 | Implemented, pending end review | Allow the OS-managed `NLContextualEmbedding` asset download only from an explicit button. Allow embedding of saved notes in the background of the UI (foreground app only) behind a user toggle that defaults on, plus a manual action. Embedding is local computation, not model inference, so it does not break the no-autonomous-inference rule. |
 | 033 | Accepted, implemented | Remove derived memories entirely: the Memory section, model extraction, the `memories` and `processing` tables (schema version 7, which also deletes their search rows), the archive arrays, and memory sections under tags. Semantic retrieval over the notes replaces them. Old archives still import and their memory arrays are ignored. Supersedes ADRs 006, 007, 008, 014 and 020. |
+| 034 | Implemented, pending end review | Name the app A Simple Local Brain. Keep the bundle identifier, the Keychain service, the archive's `format` value and the project name, because installed apps, saved settings and existing archives depend on them. |
+| 035 | Implemented, pending end review | One `AppModel` composes the app, and one `NoteLibrary` holds the notes and tags every section shows and makes every change to them. Sections no longer load and refresh their own copies. The answer pipeline is a separate `AnswerEngine` without interface state. |
+| 036 | Implemented, pending end review | Schema version 8 replaces the copied keyword index with one that reads the notes table and includes titles, weighted above text. It follows SQLite row IDs, so the database must never be vacuumed. |
+| 037 | Implemented, pending end review | Keep one editor draft in the database. Supersedes the in-memory drafts of ADR 019. |
+| 038 | Implemented, pending end review | Search in Notes compares words with the loaded notes instead of using the full-text index, so it also finds parts of words and languages without spaces. |
+| 039 | Implemented, pending end review | Open every note in the one editor. The read-only original view is gone, and the Word Cloud offers only notes whose revision it read. |
+| 040 | Implemented, pending end review | The dataset generation check protects only work that can span an import: answers and indexing. Edits are protected by the note's revision and update time, and other changes by foreign keys. |
 
 ADR-000 alternatives: feature-first rapid prototyping, accepting generated code merely because it compiles, or introducing a heavyweight architecture upfront. Rejected because they undermine maintainability or simplicity. Consequences: human review, explicit quality gates, smaller scope, deliberate exceptions documented. For all future ADRs record context, decision, alternatives, rationale, consequences, status and superseded records. Do not silently rewrite accepted decisions.
 
@@ -660,7 +707,9 @@ Official references to consult during implementation (links are reference pointe
 
 Review protocol: use this document and AGENTS.md while implementing each slice. Record assumptions, deviations, requirement changes and evidence with the relevant pull request. The owner reviews the complete stack and decides on merge and release.
 
-**Revision history:** 0.15.0 — removed memories and their processing.
+**Revision history:** 0.16.0 — launch audit: new name, reorganized source, note search, draft recovery, searchable titles, privacy policy and App Store assets.
+
+0.15.0 — removed memories and their processing.
 
 0.14.0 — added an on-device vector index and a hybrid retrieve-and-re-rank Ask pipeline, with a Search Index section in Model.
 

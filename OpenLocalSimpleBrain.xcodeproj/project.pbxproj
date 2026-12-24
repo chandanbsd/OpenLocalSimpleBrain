@@ -3,106 +3,31 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		000000000000000000000001 /* OpenLocalSimpleBrainApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000002 /* OpenLocalSimpleBrainApp.swift */; };
-		000000000000000000000014 /* SQLiteDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000011 /* SQLiteDatabase.swift */; };
-		000000000000000000000015 /* JournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000012 /* JournalStore.swift */; };
-		000000000000000000000016 /* NotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000013 /* NotesView.swift */; };
-		00000000000000000000001B /* JournalModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000018 /* JournalModel.swift */; };
-		00000000000000000000001F /* AskStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001D /* AskStore.swift */; };
-		000000000000000000000020 /* AskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001E /* AskView.swift */; };
-		000000000000000000000024 /* JournalArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000021 /* JournalArchive.swift */; };
-		000000000000000000000025 /* ArchiveStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000022 /* ArchiveStore.swift */; };
-		000000000000000000000026 /* ArchiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000023 /* ArchiveView.swift */; };
-		000000000000000000000028 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000027 /* PrivacyInfo.xcprivacy */; };
-		00000000000000000000002C /* EndpointJournalModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002A /* EndpointJournalModel.swift */; };
-		00000000000000000000002D /* ModelSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002B /* ModelSettings.swift */; };
-		000000000000000000000030 /* WordCloudView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002F /* WordCloudView.swift */; };
-		000000000000000000000066 /* EmbeddingProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000065 /* EmbeddingProcessor.swift */; };
-		000000000000000000000064 /* EmbeddingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000063 /* EmbeddingStore.swift */; };
-		000000000000000000000062 /* NoteEmbedder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000061 /* NoteEmbedder.swift */; };
-		000000000000000000000058 /* AskChannelEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000057 /* AskChannelEditor.swift */; };
-		000000000000000000000056 /* AskConversationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000055 /* AskConversationView.swift */; };
-		000000000000000000000054 /* AskSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000053 /* AskSession.swift */; };
-		000000000000000000000052 /* ChannelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000051 /* ChannelStore.swift */; };
-		000000000000000000000044 /* TagsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000043 /* TagsView.swift */; };
-		000000000000000000000042 /* TagStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000041 /* TagStore.swift */; };
-		000000000000000000000032 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000031 /* Assets.xcassets */; };
-/* End PBXBuildFile section */
-
 /* Begin PBXFileReference section */
-		000000000000000000000002 /* OpenLocalSimpleBrainApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenLocalSimpleBrainApp.swift; sourceTree = "<group>"; };
-		000000000000000000000003 /* OpenLocalSimpleBrain.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = OpenLocalSimpleBrain.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000003 /* OpenLocalSimpleBrain.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OpenLocalSimpleBrain.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000010 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
-		000000000000000000000011 /* SQLiteDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteDatabase.swift; sourceTree = "<group>"; };
-		000000000000000000000012 /* JournalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalStore.swift; sourceTree = "<group>"; };
-		000000000000000000000013 /* NotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesView.swift; sourceTree = "<group>"; };
-		000000000000000000000018 /* JournalModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalModel.swift; sourceTree = "<group>"; };
-		00000000000000000000001D /* AskStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskStore.swift; sourceTree = "<group>"; };
-		00000000000000000000001E /* AskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskView.swift; sourceTree = "<group>"; };
-		000000000000000000000021 /* JournalArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalArchive.swift; sourceTree = "<group>"; };
-		000000000000000000000022 /* ArchiveStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveStore.swift; sourceTree = "<group>"; };
-		000000000000000000000023 /* ArchiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveView.swift; sourceTree = "<group>"; };
-		000000000000000000000027 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		00000000000000000000002A /* EndpointJournalModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndpointJournalModel.swift; sourceTree = "<group>"; };
-		00000000000000000000002B /* ModelSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelSettings.swift; sourceTree = "<group>"; };
 		00000000000000000000002E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		00000000000000000000002F /* WordCloudView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordCloudView.swift; sourceTree = "<group>"; };
-		000000000000000000000065 /* EmbeddingProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddingProcessor.swift; sourceTree = "<group>"; };
-		000000000000000000000063 /* EmbeddingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddingStore.swift; sourceTree = "<group>"; };
-		000000000000000000000061 /* NoteEmbedder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEmbedder.swift; sourceTree = "<group>"; };
-		000000000000000000000057 /* AskChannelEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskChannelEditor.swift; sourceTree = "<group>"; };
-		000000000000000000000055 /* AskConversationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskConversationView.swift; sourceTree = "<group>"; };
-		000000000000000000000053 /* AskSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskSession.swift; sourceTree = "<group>"; };
-		000000000000000000000051 /* ChannelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelStore.swift; sourceTree = "<group>"; };
-		000000000000000000000043 /* TagsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagsView.swift; sourceTree = "<group>"; };
-		000000000000000000000041 /* TagStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagStore.swift; sourceTree = "<group>"; };
-		000000000000000000000031 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		000000000000000000000005 /* OpenLocalSimpleBrain */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OpenLocalSimpleBrain;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXGroup section */
 		000000000000000000000004 = {
 			isa = PBXGroup;
 			children = (
 				000000000000000000000005 /* OpenLocalSimpleBrain */,
+				000000000000000000000011 /* Configuration */,
 				000000000000000000000006 /* Products */,
 			);
-			sourceTree = "<group>";
-		};
-		000000000000000000000005 /* OpenLocalSimpleBrain */ = {
-			isa = PBXGroup;
-			children = (
-				000000000000000000000002 /* OpenLocalSimpleBrainApp.swift */,
-				000000000000000000000010 /* App.xcconfig */,
-				000000000000000000000031 /* Assets.xcassets */,
-				00000000000000000000002F /* WordCloudView.swift */,
-				000000000000000000000065 /* EmbeddingProcessor.swift */,
-				000000000000000000000063 /* EmbeddingStore.swift */,
-				000000000000000000000061 /* NoteEmbedder.swift */,
-				000000000000000000000057 /* AskChannelEditor.swift */,
-				000000000000000000000055 /* AskConversationView.swift */,
-				000000000000000000000053 /* AskSession.swift */,
-				000000000000000000000051 /* ChannelStore.swift */,
-				000000000000000000000043 /* TagsView.swift */,
-				000000000000000000000041 /* TagStore.swift */,
-				00000000000000000000002E /* Info.plist */,
-				00000000000000000000002B /* ModelSettings.swift */,
-				00000000000000000000002A /* EndpointJournalModel.swift */,
-				000000000000000000000027 /* PrivacyInfo.xcprivacy */,
-				000000000000000000000023 /* ArchiveView.swift */,
-				000000000000000000000022 /* ArchiveStore.swift */,
-				000000000000000000000021 /* JournalArchive.swift */,
-				00000000000000000000001E /* AskView.swift */,
-				00000000000000000000001D /* AskStore.swift */,
-				000000000000000000000018 /* JournalModel.swift */,
-				000000000000000000000013 /* NotesView.swift */,
-				000000000000000000000012 /* JournalStore.swift */,
-				000000000000000000000011 /* SQLiteDatabase.swift */,
-			);
-			path = OpenLocalSimpleBrain;
 			sourceTree = "<group>";
 		};
 		000000000000000000000006 /* Products */ = {
@@ -111,6 +36,15 @@
 				000000000000000000000003 /* OpenLocalSimpleBrain.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000011 /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000010 /* App.xcconfig */,
+				00000000000000000000002E /* Info.plist */,
+			);
+			path = Configuration;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -127,6 +61,9 @@
 			);
 			dependencies = (
 			);
+			fileSystemSynchronizedGroups = (
+				000000000000000000000005 /* OpenLocalSimpleBrain */,
+			);
 			name = OpenLocalSimpleBrain;
 			productName = OpenLocalSimpleBrain;
 			productReference = 000000000000000000000003 /* OpenLocalSimpleBrain.app */;
@@ -137,8 +74,11 @@
 /* Begin PBXProject section */
 		000000000000000000000009 /* Project object */ = {
 			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2720;
+			};
 			buildConfigurationList = 00000000000000000000000B /* Build configuration list for PBXProject "OpenLocalSimpleBrain" */;
-			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -146,6 +86,7 @@
 				Base,
 			);
 			mainGroup = 000000000000000000000004;
+			preferredProjectObjectVersion = 77;
 			productRefGroup = 000000000000000000000006 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -160,8 +101,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				000000000000000000000028 /* PrivacyInfo.xcprivacy in Resources */,
-				000000000000000000000032 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -172,28 +111,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				000000000000000000000001 /* OpenLocalSimpleBrainApp.swift in Sources */,
-				000000000000000000000030 /* WordCloudView.swift in Sources */,
-				000000000000000000000066 /* EmbeddingProcessor.swift in Sources */,
-				000000000000000000000064 /* EmbeddingStore.swift in Sources */,
-				000000000000000000000062 /* NoteEmbedder.swift in Sources */,
-				000000000000000000000058 /* AskChannelEditor.swift in Sources */,
-				000000000000000000000056 /* AskConversationView.swift in Sources */,
-				000000000000000000000054 /* AskSession.swift in Sources */,
-				000000000000000000000052 /* ChannelStore.swift in Sources */,
-				000000000000000000000044 /* TagsView.swift in Sources */,
-				000000000000000000000042 /* TagStore.swift in Sources */,
-				00000000000000000000002D /* ModelSettings.swift in Sources */,
-				00000000000000000000002C /* EndpointJournalModel.swift in Sources */,
-				000000000000000000000026 /* ArchiveView.swift in Sources */,
-				000000000000000000000025 /* ArchiveStore.swift in Sources */,
-				000000000000000000000024 /* JournalArchive.swift in Sources */,
-				000000000000000000000020 /* AskView.swift in Sources */,
-				00000000000000000000001F /* AskStore.swift in Sources */,
-				00000000000000000000001B /* JournalModel.swift in Sources */,
-				000000000000000000000016 /* NotesView.swift in Sources */,
-				000000000000000000000015 /* JournalStore.swift in Sources */,
-				000000000000000000000014 /* SQLiteDatabase.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -203,7 +120,9 @@
 		00000000000000000000000C /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = NO;
+				ONLY_ACTIVE_ARCH = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -212,7 +131,9 @@
 		00000000000000000000000D /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
